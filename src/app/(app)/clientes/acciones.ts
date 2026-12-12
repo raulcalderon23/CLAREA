@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { hoyEnEspana, usuarioActual } from "@/lib/datos";
+import { esFechaValida } from "@/lib/fechas";
 
 const texto = (f: FormData, k: string) => {
   const v = String(f.get(k) ?? "").trim();
@@ -47,26 +48,30 @@ export async function crearCliente(_: { error?: string } | undefined, form: Form
   redirect(`/clientes/${cliente.id}`);
 }
 
-/** Añade una visita para hoy a la ruta del usuario actual. */
-export async function programarHoy(form: FormData) {
+/** Programa una visita para un día y un técnico. */
+export async function programarVisita(form: FormData) {
   const { supabase, perfil } = await usuarioActual();
   const piscinaId = String(form.get("piscina_id"));
-  const clienteId = String(form.get("cliente_id"));
-  const hoy = hoyEnEspana();
+  const fechaPedida = String(form.get("fecha") ?? "");
+  const fecha = esFechaValida(fechaPedida) ? fechaPedida : hoyEnEspana();
+  // Solo el jefe puede asignar visitas a otros técnicos.
+  const tecnicoPedido = String(form.get("tecnico_id") ?? "");
+  const tecnicoId = perfil.rol === "admin" && tecnicoPedido ? tecnicoPedido : perfil.id;
 
   const { count } = await supabase
     .from("visitas")
     .select("id", { count: "exact", head: true })
-    .eq("fecha", hoy)
-    .eq("tecnico_id", perfil.id);
+    .eq("fecha", fecha)
+    .eq("tecnico_id", tecnicoId);
 
   await supabase.from("visitas").insert({
     empresa_id: perfil.empresa_id,
     piscina_id: piscinaId,
-    tecnico_id: perfil.id,
-    fecha: hoy,
+    tecnico_id: tecnicoId,
+    fecha,
     orden: (count ?? 0) + 1,
   });
   revalidatePath("/hoy");
-  revalidatePath(`/clientes/${clienteId}`);
+  revalidatePath("/semana");
+  redirect(`/semana?desde=${fecha}`);
 }
