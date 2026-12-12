@@ -19,12 +19,15 @@ export async function usuarioActual() {
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) redirect("/login");
 
-  const { data: perfil } = await supabase
+  const { data: perfil, error } = await supabase
     .from("perfiles")
     .select("id, nombre, rol, empresa_id, empresas(nombre)")
     .eq("id", data.claims.sub)
     .maybeSingle<Perfil>();
 
+  // Un error de la base de datos no significa "sin empresa": mejor avisar
+  // que mandar otra vez a la pantalla de alta.
+  if (error) throw new Error("No se pudo leer tu perfil: " + error.message);
   if (!perfil) redirect("/bienvenida");
   return { supabase, perfil };
 }

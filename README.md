@@ -28,6 +28,7 @@ jardinería, IA.
    Europa (por ejemplo *Frankfurt* o *Paris*).
 2. Ve a **SQL Editor → New query**, pega el contenido de
    [`supabase/migrations/0001_esquema_inicial.sql`](supabase/migrations/0001_esquema_inicial.sql) y pulsa **Run**.
+   Repite lo mismo con cada archivo siguiente de esa carpeta, en orden (`0002_permisos.sql`, …).
 3. Ve a **Project Settings → API** y copia la **Project URL** y la **publishable key**.
 
 ### 2. Vercel (publicar la web)

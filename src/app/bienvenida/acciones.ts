@@ -10,6 +10,7 @@ export async function crearEmpresa(_: { error?: string } | undefined, form: Form
 
   const supabase = await crearClienteServidor();
   const { error } = await supabase.rpc("crear_empresa", { nombre_empresa: empresa, nombre_usuario: nombre });
+  if (error?.message.includes("ya pertenece a una empresa")) redirect("/hoy");
   if (error) return { error: error.message };
   redirect("/hoy");
 }

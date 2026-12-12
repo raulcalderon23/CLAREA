@@ -11,6 +11,8 @@ export async function entrar(_: EstadoFormulario, form: FormData): Promise<Estad
     email: String(form.get("email") ?? "").trim(),
     password: String(form.get("password") ?? ""),
   });
+  if (error?.code === "email_not_confirmed")
+    return { error: "Falta confirmar el email: abre el enlace que te enviamos al registrarte." };
   if (error) return { error: "Email o contraseña incorrectos." };
   redirect("/hoy");
 }
