@@ -1,0 +1,55 @@
+# Clarea
+
+App para empresas pequeñas de mantenimiento de piscinas en España: clientes y piscinas,
+ruta del día de cada técnico, registro de la visita (cloro, pH, fotos), informe por email al
+cliente y registro sanitario. Es una web instalable en el móvil (PWA).
+
+**Tecnología:** Next.js 16 · Supabase (base de datos y usuarios, región UE) · Vercel (hosting) ·
+Resend (emails). Todo en planes gratuitos para empezar.
+
+## Plan por fases (4-6 semanas)
+
+| Fase | Qué incluye | Estado |
+|---|---|---|
+| 0 · Base | Proyecto, login, alta de empresa, esquema de datos con seguridad por empresa, app instalable, pantallas de ruta y clientes | ✅ Hecho |
+| 1 · Visita | Formulario de visita: mediciones con aviso si están fuera de rango, tareas, productos, fotos, marcar como hecha | Semana 1-2 |
+| 2 · Sin cobertura | Guardar visitas en el móvil sin conexión y sincronizar al volver la cobertura; precargar la ruta del día | Semana 2-3 |
+| 3 · Informes y registro | Informe por email al cliente (Resend) tras cada visita; libro de registro sanitario por piscina, descargable en PDF | Semana 3-4 |
+| 4 · Equipo y ruta | Invitar técnicos, asignar visitas, visitas recurrentes (semanal, quincenal), ordenar la ruta a mano | Semana 4-5 |
+| 5 · Pilotos | Pulir con 3-5 empresas reales, corregir lo que salga, dominio propio | Semana 5-6 |
+
+Fuera de la primera versión: cobros SEPA, Verifactu, optimización automática de rutas,
+jardinería, IA.
+
+## Puesta en marcha (una sola vez)
+
+### 1. Supabase (base de datos)
+1. Crea una cuenta en <https://supabase.com> y un proyecto nuevo. En **Region** elige una de
+   Europa (por ejemplo *Frankfurt* o *Paris*).
+2. Ve a **SQL Editor → New query**, pega el contenido de
+   [`supabase/migrations/0001_esquema_inicial.sql`](supabase/migrations/0001_esquema_inicial.sql) y pulsa **Run**.
+3. Ve a **Project Settings → API** y copia la **Project URL** y la **publishable key**.
+
+### 2. Vercel (publicar la web)
+1. Crea una cuenta en <https://vercel.com> entrando con GitHub.
+2. **Add New → Project**, elige el repositorio `CLAREA`.
+3. En **Environment Variables** añade las dos variables de [`.env.example`](.env.example) con los
+   valores de Supabase y pulsa **Deploy**.
+4. En Supabase, **Authentication → URL Configuration**, pon la dirección que te dé Vercel
+   como *Site URL*.
+
+### 3. Probar en tu ordenador (opcional)
+```bash
+npm install
+cp .env.example .env.local   # y rellena los valores
+npm run dev                  # abre http://localhost:3000
+```
+
+## Estructura
+
+- `src/app/(app)/` pantallas con sesión: `hoy`, `clientes`, `visitas`, `registro`
+- `src/app/login`, `src/app/bienvenida` entrada y alta de empresa
+- `src/lib/calidad-agua.ts` valores de referencia del RD 742/2013
+- `src/lib/supabase/` conexión con Supabase
+- `public/sw.js` service worker (funcionamiento sin cobertura)
+- `supabase/migrations/` cambios de la base de datos, en orden

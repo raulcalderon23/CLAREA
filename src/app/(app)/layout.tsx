@@ -1,0 +1,29 @@
+import { connection } from "next/server";
+import { AvisoConfiguracion } from "@/components/aviso-configuracion";
+import { Navegacion } from "@/components/navegacion";
+import { supabaseConfigurado } from "@/lib/config";
+import { usuarioActual } from "@/lib/datos";
+
+export default async function LayoutApp({ children }: LayoutProps<"/">) {
+  await connection(); // siempre en el momento: depende del usuario
+  if (!supabaseConfigurado) return <AvisoConfiguracion />;
+  const { perfil } = await usuarioActual();
+
+  return (
+    <div className="flex flex-1 flex-col pb-20">
+      <header className="sticky top-0 z-10 bg-marca pt-[env(safe-area-inset-top)] text-white">
+        <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
+          <div>
+            <p className="text-lg font-bold leading-tight">Clarea</p>
+            <p className="text-xs opacity-80">{perfil.empresas?.nombre}</p>
+          </div>
+          <form action="/auth/salir" method="post">
+            <button className="text-sm opacity-90">Salir</button>
+          </form>
+        </div>
+      </header>
+      <main className="mx-auto w-full max-w-xl flex-1 space-y-4 p-4">{children}</main>
+      <Navegacion />
+    </div>
+  );
+}

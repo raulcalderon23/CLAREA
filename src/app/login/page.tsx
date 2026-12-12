@@ -1,0 +1,18 @@
+import { AvisoConfiguracion } from "@/components/aviso-configuracion";
+import { supabaseConfigurado } from "@/lib/config";
+import { FormularioLogin } from "./formulario";
+
+export const metadata = { title: "Entrar" };
+
+export default function Login() {
+  if (!supabaseConfigurado) return <AvisoConfiguracion />;
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center gap-6 p-6">
+      <div className="text-center">
+        <h1 className="text-3xl font-bold text-marca">Clarea</h1>
+        <p className="text-slate-600">Mantenimiento de piscinas, sin papeles.</p>
+      </div>
+      <FormularioLogin />
+    </main>
+  );
+}
