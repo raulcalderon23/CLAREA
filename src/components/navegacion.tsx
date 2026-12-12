@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 
 const ENLACES = [
   { href: "/hoy", texto: "Hoy", icono: "📍" },
+  { href: "/semana", texto: "Semana", icono: "🗓️" },
   { href: "/clientes", texto: "Clientes", icono: "👥" },
   { href: "/registro", texto: "Registro", icono: "📋" },
 ];
