@@ -14,7 +14,7 @@ Resend (emails). Todo en planes gratuitos para empezar.
 | 0 · Base | Proyecto, login, alta de empresa, esquema de datos con seguridad por empresa, app instalable, pantallas de ruta y clientes | ✅ Hecho |
 | 1 · Visita | Formulario de visita: mediciones con aviso si están fuera de rango, tareas, productos, fotos, marcar como hecha con nota; vista semanal | ✅ Hecho |
 | 2 · Sin cobertura | Guardar visitas y fotos en el móvil sin conexión y enviarlas al volver la cobertura; precargar la ruta del día | ✅ Hecho |
-| 3 · Informes y registro | Informe por email al cliente (Resend) tras cada visita; libro de registro sanitario por piscina, descargable en PDF | Semana 3-4 |
+| 3 · Informes y registro | Informe por email al cliente (Resend) tras cada visita; libro de registro sanitario por piscina, descargable en PDF | ✅ Hecho |
 | 4 · Equipo y ruta | Invitar técnicos, asignar visitas, visitas recurrentes (semanal, quincenal), ordenar la ruta a mano | Semana 4-5 |
 | 5 · Pilotos | Pulir con 3-5 empresas reales, corregir lo que salga, dominio propio | Semana 5-6 |
 
@@ -39,7 +39,14 @@ jardinería, IA.
 4. En Supabase, **Authentication → URL Configuration**, pon la dirección que te dé Vercel
    como *Site URL*.
 
-### 3. Probar en tu ordenador (opcional)
+### 3. Resend (informes por email)
+1. Crea una cuenta en <https://resend.com> y, en **API Keys**, crea una clave.
+2. En Vercel → Settings → Environment Variables añade `RESEND_API_KEY` (la clave) y
+   `EMAIL_REMITENTE`, por ejemplo `Clarea <informes@tudominio.es>`, y vuelve a desplegar.
+3. Para enviar a cualquier cliente, Resend pide verificar un dominio tuyo (**Domains**).
+   Mientras tanto puedes usar `Clarea <onboarding@resend.dev>`, que solo entrega a tu propio email.
+
+### 4. Probar en tu ordenador (opcional)
 ```bash
 npm install
 cp .env.example .env.local   # y rellena los valores

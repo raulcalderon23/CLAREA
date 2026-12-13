@@ -7,7 +7,7 @@ import { formatear, horaCorta } from "@/lib/fechas";
 import { FormularioAccion } from "@/components/formulario-accion";
 import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES, TAREAS_PISCINA } from "@/lib/piscinas";
 import { ESTADOS, type EstadoVisita } from "@/lib/visitas";
-import { reabrirVisita, reprogramarVisita } from "./acciones";
+import { reabrirVisita, reenviarInforme, reprogramarVisita } from "./acciones";
 import { EstadoLocalVisita } from "@/components/estado-local-visita";
 import { FormularioVisita, type DatosFormulario } from "./formulario-visita";
 
@@ -22,6 +22,7 @@ type Visita = {
   notas: string | null;
   fin: string | null;
   tareas: string[];
+  informe_enviado_en: string | null;
   tecnico: { nombre: string } | null;
   piscinas: {
     id: string;
@@ -30,6 +31,7 @@ type Visita = {
     direccion: string | null;
     clientes: {
       nombre: string;
+      email: string | null;
       direccion: string | null;
       municipio: string | null;
       telefono: string | null;
@@ -50,9 +52,9 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
   const { data: visita } = await supabase
     .from("visitas")
     .select(
-      `id, empresa_id, fecha, hora, estado, notas, fin, tareas,
+      `id, empresa_id, fecha, hora, estado, notas, fin, tareas, informe_enviado_en,
        tecnico:perfiles(nombre),
-       piscinas(id, nombre, direccion, cliente_id, clientes(nombre, direccion, municipio, telefono, notas)),
+       piscinas(id, nombre, direccion, cliente_id, clientes(nombre, email, direccion, municipio, telefono, notas)),
        mediciones(*), productos_aplicados(producto, cantidad, unidad), fotos_visita(id, ruta, creado_en)`
     )
     .eq("id", id)
@@ -76,6 +78,8 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
   const datos: DatosFormulario = {
     id: visita.id,
     empresaId: visita.empresa_id,
+    emailCliente: c?.email ?? null,
+    informeEnviado: Boolean(visita.informe_enviado_en),
     notas: visita.notas,
     tareas: visita.tareas ?? [],
     medicion: medicion ?? {},
@@ -216,6 +220,29 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
                   </a>
                 ))}
               </div>
+            </section>
+          )}
+
+          {visita.estado === "hecha" && c?.email && (
+            <section className="tarjeta space-y-2 text-sm">
+              <p>
+                ✉️{" "}
+                {visita.informe_enviado_en
+                  ? `Informe enviado a ${c.email} el ${new Date(visita.informe_enviado_en).toLocaleString("es-ES", {
+                      day: "numeric",
+                      month: "short",
+                      hour: "2-digit",
+                      minute: "2-digit",
+                      timeZone: "Europe/Madrid",
+                    })}`
+                  : `Informe aún no enviado a ${c.email}`}
+              </p>
+              <FormularioAccion
+                accion={reenviarInforme.bind(null, visita.id)}
+                textoBoton={visita.informe_enviado_en ? "Reenviar informe" : "Enviar informe"}
+              >
+                {null}
+              </FormularioAccion>
             </section>
           )}
 

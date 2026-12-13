@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { aNumero, type Parametro } from "@/lib/calidad-agua";
 import { usuarioActual } from "@/lib/datos";
+import { enviarInforme } from "@/lib/informe";
 import { esFechaValida, esHoraValida } from "@/lib/fechas";
 import { PARAMETROS_VISITA, validarCierre, type CierreVisita } from "@/lib/cierre-visita";
 
@@ -22,7 +23,7 @@ export async function reabrirVisita(form: FormData) {
  * productos. Se llama al pulsar "Hecha" y también al enviar lo que se
  * guardó en el móvil sin cobertura. No redirige: eso lo hace el móvil.
  */
-export async function guardarCierre(c: CierreVisita): Promise<{ ok?: true; error?: string }> {
+export async function guardarCierre(c: CierreVisita): Promise<{ ok?: true; error?: string; aviso?: string }> {
   const aviso = validarCierre(c);
   if (aviso) return { error: aviso };
 
@@ -75,8 +76,15 @@ export async function guardarCierre(c: CierreVisita): Promise<{ ok?: true; error
     .eq("id", c.id);
   if (error) return { error: "No se pudo guardar: " + error.message };
 
+  // El informe no impide cerrar la visita: si falla, se puede reenviar luego.
+  let avisoInforme: string | undefined;
+  if (c.enviar_informe && c.estado === "hecha") {
+    const r = await enviarInforme(supabase, c.id).catch((e) => ({ error: String(e) }));
+    avisoInforme = "error" in r ? r.error : undefined;
+  }
+
   revalidarTodo(c.id);
-  return { ok: true };
+  return { ok: true, aviso: avisoInforme };
 }
 
 /** Cambia el día o la hora de una visita pendiente. */
@@ -92,6 +100,15 @@ export async function reprogramarVisita(id: string, _: Resultado, form: FormData
   if (error) return { error: "No se pudo cambiar: " + error.message };
   revalidarTodo(id);
   redirect(`/programa/semana?desde=${fecha}`);
+}
+
+/** Botón "Enviar informe" de una visita ya hecha. */
+export async function reenviarInforme(id: string): Promise<Resultado> {
+  const { supabase } = await usuarioActual();
+  const r = await enviarInforme(supabase, id);
+  if (r.error || r.omitido) return { error: r.error ?? r.omitido };
+  revalidarTodo(id);
+  return { error: undefined };
 }
 
 function revalidarTodo(id: string) {

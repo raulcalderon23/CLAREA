@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Migas } from "@/components/migas";
 import { CamposPiscina } from "@/components/campos-piscina";
@@ -36,6 +37,9 @@ export default async function EditarPiscina({ params }: PageProps<"/clientes/[id
           { texto: piscina.nombre },
         ]}
       />
+      <Link href={`/clientes/${id}/piscinas/${piscinaId}/registro`} className="boton-secundario w-full">
+        📋 Registro sanitario (mediciones)
+      </Link>
       <h1 className="text-2xl font-bold">Editar piscina</h1>
       <FormularioAccion accion={editarPiscina.bind(null, piscinaId, id)} textoBoton="Guardar cambios">
         <CamposPiscina valores={piscina} completo />
