@@ -52,3 +52,12 @@ export function textoRango(parametro: Parametro): string {
   if (min !== undefined) return `≥ ${n(min)}${u}`;
   return "";
 }
+
+/** Convierte lo que escribe el técnico ("7,4", " 1.5 ") en número, o null. */
+export function aNumero(texto: string | null | undefined): number | null {
+  if (texto === null || texto === undefined) return null;
+  const limpio = String(texto).trim().replace(",", ".");
+  if (limpio === "") return null;
+  const n = Number(limpio);
+  return Number.isFinite(n) ? n : null;
+}

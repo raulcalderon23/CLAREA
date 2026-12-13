@@ -12,7 +12,7 @@ Resend (emails). Todo en planes gratuitos para empezar.
 | Fase | Qué incluye | Estado |
 |---|---|---|
 | 0 · Base | Proyecto, login, alta de empresa, esquema de datos con seguridad por empresa, app instalable, pantallas de ruta y clientes | ✅ Hecho |
-| 1 · Visita | Formulario de visita: mediciones con aviso si están fuera de rango, tareas, productos, fotos, marcar como hecha | Semana 1-2 |
+| 1 · Visita | Formulario de visita: mediciones con aviso si están fuera de rango, tareas, productos, fotos, marcar como hecha con nota; vista semanal | ✅ Hecho |
 | 2 · Sin cobertura | Guardar visitas en el móvil sin conexión y sincronizar al volver la cobertura; precargar la ruta del día | Semana 2-3 |
 | 3 · Informes y registro | Informe por email al cliente (Resend) tras cada visita; libro de registro sanitario por piscina, descargable en PDF | Semana 3-4 |
 | 4 · Equipo y ruta | Invitar técnicos, asignar visitas, visitas recurrentes (semanal, quincenal), ordenar la ruta a mano | Semana 4-5 |
