@@ -14,7 +14,7 @@ export async function entrar(_: EstadoFormulario, form: FormData): Promise<Estad
   if (error?.code === "email_not_confirmed")
     return { error: "Falta confirmar el email: abre el enlace que te enviamos al registrarte." };
   if (error) return { error: "Email o contraseña incorrectos." };
-  redirect("/programa/hoy");
+  redirect("/"); // cada uno a su app (jefe o técnico)
 }
 
 export async function registrarse(_: EstadoFormulario, form: FormData): Promise<EstadoFormulario> {

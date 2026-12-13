@@ -15,7 +15,7 @@ Resend (emails). Todo en planes gratuitos para empezar.
 | 1 · Visita | Formulario de visita: mediciones con aviso si están fuera de rango, tareas, productos, fotos, marcar como hecha con nota; vista semanal | ✅ Hecho |
 | 2 · Sin cobertura | Guardar visitas y fotos en el móvil sin conexión y enviarlas al volver la cobertura; precargar la ruta del día | ✅ Hecho |
 | 3 · Informes y registro | Informe por email al cliente (Resend) tras cada visita; libro de registro sanitario por piscina, descargable en PDF | ✅ Hecho |
-| 4 · Equipo y ruta | Invitar técnicos, asignar visitas, visitas recurrentes (semanal, quincenal), ordenar la ruta a mano | Semana 4-5 |
+| 4 · Equipo y ruta ✅ | App del jefe (`/jefe`: panel del día, asignar, invitar técnicos por enlace), visitas fijas, ruta ordenada por cercanía | Semana 4-5 |
 | 5 · Pilotos | Pulir con 3-5 empresas reales, corregir lo que salga, dominio propio | Semana 5-6 |
 
 Fuera de la primera versión: cobros SEPA, Verifactu, optimización automática de rutas,

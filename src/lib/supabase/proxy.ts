@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL, supabaseConfigurado } from "@/lib/config";
 
-const RUTAS_PUBLICAS = ["/login", "/offline", "/auth"];
+const RUTAS_PUBLICAS = ["/login", "/offline", "/auth", "/unirse"];
 
 /** Refresca la sesión en cada petición y manda al login si no hay usuario. */
 export async function actualizarSesion(request: NextRequest) {
