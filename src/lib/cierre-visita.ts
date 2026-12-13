@@ -14,6 +14,8 @@ export type CierreVisita = {
   mediciones: Partial<Record<Parametro, string>>;
   transparencia_ok: boolean;
   productos: { producto: string; cantidad: string; unidad: string }[];
+  /** Mandar el informe por email al cliente al guardar. */
+  enviar_informe: boolean;
   /** Hora real del cierre (ISO), aunque se envíe horas después. */
   fin: string;
 };
@@ -39,6 +41,7 @@ export function cierreDesdeFormulario(form: FormData, estado: string): CierreVis
       .getAll("producto")
       .map((p, i) => ({ producto: String(p).trim(), cantidad: cantidades[i] ?? "", unidad: unidades[i] ?? "" }))
       .filter((p) => p.producto !== ""),
+    enviar_informe: estado !== "no_realizada" && form.has("enviar_informe"),
     fin: new Date().toISOString(),
   };
 }

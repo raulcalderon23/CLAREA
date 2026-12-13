@@ -12,7 +12,7 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
 
   return (
     <div className="flex flex-1 flex-col pb-20">
-      <header className="sticky top-0 z-10 bg-marca pt-[env(safe-area-inset-top)] text-white">
+      <header className="sticky top-0 print:hidden z-10 bg-marca pt-[env(safe-area-inset-top)] text-white">
         <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
           <div>
             <p className="text-lg font-bold leading-tight">Clarea</p>

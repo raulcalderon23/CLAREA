@@ -13,6 +13,9 @@ import { guardarCierre } from "./acciones";
 export type DatosFormulario = {
   id: string;
   empresaId: string;
+  /** Email del cliente para el informe (null si no tiene). */
+  emailCliente: string | null;
+  informeEnviado: boolean;
   notas: string | null;
   tareas: string[];
   medicion: Partial<Record<Parametro, number | null>> & { transparencia_ok?: boolean | null };
@@ -192,6 +195,20 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
             placeholder="Todo bien / agua algo verde, he echado choque / no había nadie para abrir…"
           />
         </div>
+        {datos.emailCliente && (
+          <label className="flex items-start gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+            <input
+              type="checkbox"
+              name="enviar_informe"
+              defaultChecked={!datos.informeEnviado}
+              className="mt-0.5 h-6 w-6 shrink-0 accent-marca"
+            />
+            <span>
+              ✉️ Enviar informe al cliente
+              <span className="block text-slate-500">{datos.emailCliente}</span>
+            </span>
+          </label>
+        )}
         {error && <p className="text-sm text-red-600">{error}</p>}
         <button
           type="button"
