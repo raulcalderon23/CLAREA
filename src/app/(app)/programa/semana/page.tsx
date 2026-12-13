@@ -24,6 +24,7 @@ export default async function Semana({ searchParams }: PageProps<"/programa/sema
     .order("fecha")
     .order("hora", { nullsFirst: false })
     .order("orden")
+    .order("creado_en")
     .returns<VisitaLista[]>();
 
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));

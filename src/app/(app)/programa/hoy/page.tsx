@@ -3,14 +3,15 @@ import { PrecargarRuta } from "@/components/precargar-ruta";
 import { TarjetaVisita } from "@/components/tarjeta-visita";
 import { hoyEnEspana, usuarioActual } from "@/lib/datos";
 import { generarVisitas } from "@/lib/planes";
-import { esFechaValida, formatear, sumarDias } from "@/lib/fechas";
+import { esFechaValida, formatear, horaCorta, sumarDias } from "@/lib/fechas";
 import { COLUMNAS_VISITA_LISTA, type VisitaLista } from "@/lib/visitas";
+import { moverVisita } from "../acciones";
 
 export const metadata = { title: "Programa · día" };
 
 /** Ruta de un día (hoy por defecto) del técnico que ha entrado. */
 export default async function Dia({ searchParams }: PageProps<"/programa/hoy">) {
-  const { fecha: pedida } = await searchParams;
+  const { fecha: pedida, ordenar } = await searchParams;
   const { supabase, perfil } = await usuarioActual();
   const hoy = hoyEnEspana();
   await generarVisitas(supabase, hoy);
@@ -24,8 +25,11 @@ export default async function Dia({ searchParams }: PageProps<"/programa/hoy">) 
     .eq("tecnico_id", perfil.id)
     .order("hora", { nullsFirst: false })
     .order("orden")
+    .order("creado_en")
     .returns<VisitaLista[]>();
 
+  const ordenando = ordenar === "1" && (visitas?.length ?? 0) > 1;
+  const enlaceDia = `/programa/hoy${esHoy ? "" : `?fecha=${fecha}`}`;
   const terminadas = visitas?.filter((v) => v.estado !== "pendiente").length ?? 0;
 
   return (
@@ -66,13 +70,77 @@ export default async function Dia({ searchParams }: PageProps<"/programa/hoy">) 
         </div>
       )}
 
-      <ol className="space-y-3">
-        {visitas?.map((v, i) => (
-          <li key={v.id}>
-            <TarjetaVisita visita={v} numero={i + 1} />
-          </li>
-        ))}
-      </ol>
+      {visitas && visitas.length > 1 && (
+        <div className="flex justify-end">
+          {ordenando ? (
+            <Link href={enlaceDia} className="boton px-4 py-2 text-sm">
+              ✓ Listo
+            </Link>
+          ) : (
+            <Link href={`/programa/hoy?fecha=${fecha}&ordenar=1`} className="boton-secundario px-3 py-2 text-sm">
+              ↕ Ordenar ruta
+            </Link>
+          )}
+        </div>
+      )}
+
+      {ordenando && visitas ? (
+        <>
+          <p className="text-sm text-slate-600">
+            Sube o baja las visitas. Las que tienen hora van siempre por orden de hora.
+          </p>
+          <ol className="space-y-2">
+            {visitas.map((v, i) => {
+              const puedeSubir = i > 0 && visitas[i - 1].hora === v.hora;
+              const puedeBajar = i < visitas.length - 1 && visitas[i + 1].hora === v.hora;
+              return (
+                <li key={v.id} className="tarjeta flex items-center gap-3">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-marca/10 font-bold text-marca">
+                    {i + 1}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">
+                      {v.hora && <span className="mr-2 text-marca">🕘 {horaCorta(v.hora)}</span>}
+                      {v.piscinas?.clientes?.nombre}
+                    </p>
+                    <p className="truncate text-sm text-slate-600">{v.piscinas?.nombre}</p>
+                  </div>
+                  <form action={moverVisita} className="flex shrink-0 gap-1">
+                    <input type="hidden" name="id" value={v.id} />
+                    <input type="hidden" name="fecha" value={fecha} />
+                    <button
+                      name="direccion"
+                      value="arriba"
+                      disabled={!puedeSubir}
+                      aria-label="Subir"
+                      className="boton-secundario h-11 w-11 p-0 text-lg disabled:opacity-30"
+                    >
+                      ▲
+                    </button>
+                    <button
+                      name="direccion"
+                      value="abajo"
+                      disabled={!puedeBajar}
+                      aria-label="Bajar"
+                      className="boton-secundario h-11 w-11 p-0 text-lg disabled:opacity-30"
+                    >
+                      ▼
+                    </button>
+                  </form>
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      ) : (
+        <ol className="space-y-3">
+          {visitas?.map((v, i) => (
+            <li key={v.id}>
+              <TarjetaVisita visita={v} numero={i + 1} />
+            </li>
+          ))}
+        </ol>
+      )}
     </>
   );
 }
