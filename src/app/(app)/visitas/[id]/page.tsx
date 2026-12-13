@@ -7,6 +7,7 @@ import { formatear, horaCorta } from "@/lib/fechas";
 import { FormularioAccion } from "@/components/formulario-accion";
 import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES, TAREAS_PISCINA } from "@/lib/piscinas";
 import { ESTADOS, type EstadoVisita } from "@/lib/visitas";
+import { BotonUbicacionPiscina } from "@/components/boton-ubicacion-piscina";
 import { reabrirVisita, reenviarInforme, reprogramarVisita } from "./acciones";
 import { EstadoLocalVisita } from "@/components/estado-local-visita";
 import { FormularioVisita, type DatosFormulario } from "./formulario-visita";
@@ -125,6 +126,11 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
           </p>
         )}
         {c?.notas && <p className="pt-1 text-slate-600">{c.notas}</p>}
+        {visita.piscinas?.id && (
+          <div className="pt-2">
+            <BotonUbicacionPiscina piscinaId={visita.piscinas.id} />
+          </div>
+        )}
       </div>
 
       <EstadoLocalVisita id={visita.id} />
