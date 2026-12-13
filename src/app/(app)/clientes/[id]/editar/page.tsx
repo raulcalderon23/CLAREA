@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Migas } from "@/components/migas";
 import { CamposCliente } from "@/components/campos-cliente";
 import { FormularioAccion } from "@/components/formulario-accion";
 import { usuarioActual } from "@/lib/datos";
@@ -18,6 +19,13 @@ export default async function EditarCliente({ params }: PageProps<"/clientes/[id
 
   return (
     <>
+      <Migas
+        items={[
+          { texto: "Clientes", href: "/clientes" },
+          { texto: cliente.nombre, href: `/clientes/${id}` },
+          { texto: "Editar" },
+        ]}
+      />
       <h1 className="text-2xl font-bold">Editar cliente</h1>
       <FormularioAccion accion={editarCliente.bind(null, id)} textoBoton="Guardar cambios">
         <CamposCliente valores={cliente} />

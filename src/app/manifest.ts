@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Clarea",
     description: "Rutas, visitas, mediciones e informes para empresas de piscinas.",
     lang: "es",
-    start_url: "/hoy",
+    start_url: "/programa/hoy",
     scope: "/",
     display: "standalone",
     orientation: "portrait",

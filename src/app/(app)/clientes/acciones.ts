@@ -103,9 +103,9 @@ export async function programarVisita(form: FormData) {
   const piscinaId = String(form.get("piscina_id"));
   const fechaPedida = String(form.get("fecha") ?? "");
   const fecha = esFechaValida(fechaPedida) ? fechaPedida : hoyEnEspana();
-  // Solo el jefe puede asignar visitas a otros técnicos.
-  const tecnicoPedido = String(form.get("tecnico_id") ?? "");
-  const tecnicoId = perfil.rol === "admin" && tecnicoPedido ? tecnicoPedido : perfil.id;
+  // App del técnico: se programa sus propias visitas. Asignar a otros
+  // técnicos será cosa de la app del jefe.
+  const tecnicoId = perfil.id;
   const horaPedida = String(form.get("hora") ?? "");
   const hora = esHoraValida(horaPedida) ? horaPedida : null;
 
@@ -123,7 +123,6 @@ export async function programarVisita(form: FormData) {
     hora,
     orden: (count ?? 0) + 1,
   });
-  revalidatePath("/hoy");
-  revalidatePath("/semana");
-  redirect(`/semana?desde=${fecha}`);
+  revalidatePath("/programa", "layout");
+  redirect(`/programa/semana?desde=${fecha}`);
 }

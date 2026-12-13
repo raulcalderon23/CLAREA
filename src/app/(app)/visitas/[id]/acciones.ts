@@ -5,57 +5,49 @@ import { redirect } from "next/navigation";
 import { aNumero, type Parametro } from "@/lib/calidad-agua";
 import { usuarioActual } from "@/lib/datos";
 import { esFechaValida, esHoraValida } from "@/lib/fechas";
-import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES } from "@/lib/piscinas";
-import type { EstadoVisita } from "@/lib/visitas";
+import { PARAMETROS_VISITA, validarCierre, type CierreVisita } from "@/lib/cierre-visita";
 
 type Resultado = { error?: string } | undefined;
 
-/**
- * El técnico cierra la visita: hecha o no realizada, con mediciones,
- * tareas, productos y una nota para el jefe. "pendiente" la reabre.
- */
-export async function cerrarVisita(_: Resultado, form: FormData): Promise<Resultado> {
-  const { supabase, perfil } = await usuarioActual();
+/** "Corregir esta visita": la vuelve a dejar pendiente. */
+export async function reabrirVisita(form: FormData) {
+  const { supabase } = await usuarioActual();
   const id = String(form.get("id"));
-  const estado = String(form.get("estado")) as EstadoVisita;
-  const notas = String(form.get("notas") ?? "").trim() || null;
+  await supabase.from("visitas").update({ estado: "pendiente", fin: null }).eq("id", id);
+  revalidarTodo(id);
+}
 
-  if (!["hecha", "no_realizada", "pendiente"].includes(estado)) return { error: "Estado no válido." };
-  if (estado === "no_realizada" && !notas) return { error: "Escribe en la nota por qué no se ha podido hacer." };
+/**
+ * Guarda el cierre de una visita: estado, nota, tareas, mediciones y
+ * productos. Se llama al pulsar "Hecha" y también al enviar lo que se
+ * guardó en el móvil sin cobertura. No redirige: eso lo hace el móvil.
+ */
+export async function guardarCierre(c: CierreVisita): Promise<{ ok?: true; error?: string }> {
+  const aviso = validarCierre(c);
+  if (aviso) return { error: aviso };
 
-  if (estado === "pendiente") {
-    const { error } = await supabase.from("visitas").update({ estado, fin: null }).eq("id", id);
-    if (error) return { error: "No se pudo reabrir: " + error.message };
-    revalidarTodo(id);
-    return;
-  }
-
+  const { supabase, perfil } = await usuarioActual();
   const { data: visita, error: errorVisita } = await supabase
     .from("visitas")
     .select("piscina_id")
-    .eq("id", id)
+    .eq("id", c.id)
     .single();
   if (errorVisita) return { error: "No se encontró la visita: " + errorVisita.message };
 
   // Mediciones: una por visita. Se reemplaza la anterior si la había.
   const valores: Partial<Record<Parametro, number | null>> = {};
-  for (const p of [...MEDICIONES_PRINCIPALES, ...MEDICIONES_EXTRA]) {
-    const n = aNumero(form.get(p) as string | null);
-    if (form.has(p) && String(form.get(p)).trim() !== "" && n === null) {
-      return { error: "Hay una medición que no es un número. Revísala." };
-    }
-    valores[p] = n;
-  }
-  const transparencia = form.has("transparencia_ok") ? true : null;
+  for (const p of PARAMETROS_VISITA) valores[p] = aNumero(c.mediciones[p]);
+  const transparencia = c.transparencia_ok ? true : null;
   const hayMedicion = Object.values(valores).some((v) => v !== null) || transparencia !== null;
 
-  await supabase.from("mediciones").delete().eq("visita_id", id);
+  await supabase.from("mediciones").delete().eq("visita_id", c.id);
   if (hayMedicion) {
     const { error } = await supabase.from("mediciones").insert({
       empresa_id: perfil.empresa_id,
       piscina_id: visita.piscina_id,
-      visita_id: id,
+      visita_id: c.id,
       medido_por: perfil.id,
+      medido_en: c.fin,
       transparencia_ok: transparencia,
       ...valores,
     });
@@ -63,37 +55,28 @@ export async function cerrarVisita(_: Resultado, form: FormData): Promise<Result
   }
 
   // Productos: se reemplaza la lista entera.
-  const nombres = form.getAll("producto").map(String);
-  const cantidades = form.getAll("cantidad").map(String);
-  const unidades = form.getAll("unidad").map(String);
-  const productos = nombres
-    .map((producto, i) => ({
-      empresa_id: perfil.empresa_id,
-      visita_id: id,
-      producto: producto.trim(),
-      cantidad: aNumero(cantidades[i]),
-      unidad: unidades[i] || null,
-    }))
-    .filter((p) => p.producto !== "");
-  await supabase.from("productos_aplicados").delete().eq("visita_id", id);
-  if (productos.length > 0) {
-    const { error } = await supabase.from("productos_aplicados").insert(productos);
+  await supabase.from("productos_aplicados").delete().eq("visita_id", c.id);
+  if (c.productos.length > 0) {
+    const { error } = await supabase.from("productos_aplicados").insert(
+      c.productos.map((p) => ({
+        empresa_id: perfil.empresa_id,
+        visita_id: c.id,
+        producto: p.producto,
+        cantidad: aNumero(p.cantidad),
+        unidad: p.unidad || null,
+      }))
+    );
     if (error) return { error: "No se pudieron guardar los productos: " + error.message };
   }
 
   const { error } = await supabase
     .from("visitas")
-    .update({
-      estado,
-      notas,
-      tareas: form.getAll("tareas").map(String),
-      fin: new Date().toISOString(),
-    })
-    .eq("id", id);
+    .update({ estado: c.estado, notas: c.notas, tareas: c.tareas, fin: c.fin })
+    .eq("id", c.id);
   if (error) return { error: "No se pudo guardar: " + error.message };
 
-  revalidarTodo(id);
-  redirect("/hoy");
+  revalidarTodo(c.id);
+  return { ok: true };
 }
 
 /** Cambia el día o la hora de una visita pendiente. */
@@ -108,11 +91,10 @@ export async function reprogramarVisita(id: string, _: Resultado, form: FormData
     .eq("id", id);
   if (error) return { error: "No se pudo cambiar: " + error.message };
   revalidarTodo(id);
-  redirect(`/semana?desde=${fecha}`);
+  redirect(`/programa/semana?desde=${fecha}`);
 }
 
 function revalidarTodo(id: string) {
-  revalidatePath("/hoy");
-  revalidatePath("/semana");
+  revalidatePath("/programa", "layout");
   revalidatePath(`/visitas/${id}`);
 }

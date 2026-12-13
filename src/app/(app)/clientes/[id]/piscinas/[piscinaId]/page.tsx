@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { Migas } from "@/components/migas";
 import { CamposPiscina } from "@/components/campos-piscina";
 import { FormularioAccion } from "@/components/formulario-accion";
 import { usuarioActual } from "@/lib/datos";
@@ -11,14 +12,30 @@ export default async function EditarPiscina({ params }: PageProps<"/clientes/[id
   const { supabase } = await usuarioActual();
   const { data: piscina } = await supabase
     .from("piscinas")
-    .select("nombre, uso, desinfeccion, volumen_m3, direccion, cubierta, notas")
+    .select("nombre, uso, desinfeccion, volumen_m3, direccion, cubierta, notas, clientes(nombre)")
     .eq("id", piscinaId)
     .eq("cliente_id", id)
-    .maybeSingle();
+    .maybeSingle<{
+      nombre: string;
+      uso: string;
+      desinfeccion: string;
+      volumen_m3: number | null;
+      direccion: string | null;
+      cubierta: boolean;
+      notas: string | null;
+      clientes: { nombre: string } | null;
+    }>();
   if (!piscina) notFound();
 
   return (
     <>
+      <Migas
+        items={[
+          { texto: "Clientes", href: "/clientes" },
+          { texto: piscina.clientes?.nombre ?? "Cliente", href: `/clientes/${id}` },
+          { texto: piscina.nombre },
+        ]}
+      />
       <h1 className="text-2xl font-bold">Editar piscina</h1>
       <FormularioAccion accion={editarPiscina.bind(null, piscinaId, id)} textoBoton="Guardar cambios">
         <CamposPiscina valores={piscina} completo />

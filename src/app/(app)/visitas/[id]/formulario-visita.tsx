@@ -1,11 +1,14 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useRef, useState } from "react";
 import { CampoMedicion } from "@/components/campo-medicion";
 import { SubirFotos, type FotoVista } from "@/components/subir-fotos";
 import type { Parametro } from "@/lib/calidad-agua";
 import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES, PRODUCTOS_FRECUENTES, TAREAS_PISCINA, UNIDADES } from "@/lib/piscinas";
-import { cerrarVisita } from "./acciones";
+import { cierreDesdeFormulario, validarCierre } from "@/lib/cierre-visita";
+import { esErrorDeRed, guardarVisitaEnCola } from "@/lib/cola-local";
+import { guardarCierre } from "./acciones";
 
 export type DatosFormulario = {
   id: string;
@@ -20,7 +23,39 @@ export type DatosFormulario = {
 type FilaProducto = { clave: number; producto: string; cantidad: string; unidad: string };
 
 export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
-  const [estado, accion, enviando] = useActionState(cerrarVisita, undefined);
+  const router = useRouter();
+  const formulario = useRef<HTMLFormElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [enviando, setEnviando] = useState(false);
+
+  /** Guarda en el servidor; sin cobertura, lo deja en el móvil para enviarlo luego. */
+  async function cerrar(estado: "hecha" | "no_realizada") {
+    if (!formulario.current) return;
+    const cierre = cierreDesdeFormulario(new FormData(formulario.current), estado);
+    const aviso = validarCierre(cierre);
+    if (aviso) return setError(aviso);
+    setError(null);
+    setEnviando(true);
+    try {
+      if (!navigator.onLine) {
+        await guardarVisitaEnCola(cierre);
+      } else {
+        const r = await guardarCierre(cierre);
+        if (r.error) {
+          setEnviando(false);
+          return setError(r.error);
+        }
+      }
+    } catch (e) {
+      if (!esErrorDeRed(e)) {
+        setEnviando(false);
+        return setError("No se pudo guardar. Inténtalo otra vez.");
+      }
+      await guardarVisitaEnCola(cierre);
+    }
+    router.push("/programa/hoy");
+    router.refresh();
+  }
   const hayExtra = MEDICIONES_EXTRA.some((p) => datos.medicion[p] != null);
   const [verExtra, setVerExtra] = useState(hayExtra);
   const [productos, setProductos] = useState<FilaProducto[]>(
@@ -36,7 +71,7 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
     setProductos((ps) => ps.map((p) => (p.clave === clave ? { ...p, [campo]: valor } : p)));
 
   return (
-    <form action={accion} className="space-y-4">
+    <form ref={formulario} onSubmit={(e) => e.preventDefault()} className="space-y-4">
       <input type="hidden" name="id" value={datos.id} />
 
       <section className="tarjeta space-y-3">
@@ -157,16 +192,19 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
             placeholder="Todo bien / agua algo verde, he echado choque / no había nadie para abrir…"
           />
         </div>
-        {estado?.error && <p className="text-sm text-red-600">{estado.error}</p>}
+        {error && <p className="text-sm text-red-600">{error}</p>}
         <button
-          name="estado"
-          value="hecha"
+          type="button"
+          onClick={() => cerrar("hecha")}
           className="boton w-full bg-emerald-600 py-4 text-lg active:bg-emerald-700"
           disabled={enviando}
         >
           {enviando ? "Guardando…" : "✓ Hecha"}
         </button>
-        <button name="estado" value="no_realizada" className="boton-secundario w-full text-red-700 ring-red-300" disabled={enviando}>
+        <button
+          type="button"
+          onClick={() => cerrar("no_realizada")}
+          className="boton-secundario w-full text-red-700 ring-red-300" disabled={enviando}>
           No se ha podido hacer
         </button>
       </section>
