@@ -1,4 +1,5 @@
 -- Clarea · app del jefe: invitar técnicos al equipo
+-- Se puede pegar otra vez sin problema: no borra datos ni falla si ya existe.
 -- El jefe crea un código de invitación y lo manda por WhatsApp como enlace.
 -- El técnico se registra, pega el código (o abre el enlace) y entra en la
 -- empresa con rol técnico. Cada código sirve para una persona y caduca.
@@ -20,10 +21,13 @@ create index if not exists invitaciones_empresa on public.invitaciones (empresa_
 alter table public.invitaciones enable row level security;
 
 -- Solo el jefe ve y gestiona las invitaciones de su empresa.
+drop policy if exists "jefe ve" on public.invitaciones;
 create policy "jefe ve" on public.invitaciones
   for select using (empresa_id = public.mi_empresa_id() and public.soy_admin());
+drop policy if exists "jefe crea" on public.invitaciones;
 create policy "jefe crea" on public.invitaciones
   for insert with check (empresa_id = public.mi_empresa_id() and public.soy_admin());
+drop policy if exists "jefe borra" on public.invitaciones;
 create policy "jefe borra" on public.invitaciones
   for delete using (empresa_id = public.mi_empresa_id() and public.soy_admin());
 
