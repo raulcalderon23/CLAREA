@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PrecargarRuta } from "@/components/precargar-ruta";
 import { TarjetaVisita } from "@/components/tarjeta-visita";
 import { hoyEnEspana, usuarioActual } from "@/lib/datos";
 import { esFechaValida, formatear, sumarDias } from "@/lib/fechas";
@@ -47,6 +48,12 @@ export default async function Dia({ searchParams }: PageProps<"/programa/hoy">) 
         <Link href="/programa/hoy" className="block text-center text-sm text-marca underline">
           Volver a hoy
         </Link>
+      )}
+
+      {esHoy && visitas && (
+        <PrecargarRuta
+          urls={["/programa/hoy", "/programa/semana", "/programa/mes", "/clientes", ...visitas.map((v) => `/visitas/${v.id}`)]}
+        />
       )}
 
       {error && <p className="text-red-600">No se pudo cargar el programa: {error.message}</p>}

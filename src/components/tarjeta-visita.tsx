@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { EstadoLocalVisita } from "@/components/estado-local-visita";
 import { horaCorta } from "@/lib/fechas";
 import { ESTADOS, type VisitaLista } from "@/lib/visitas";
 
@@ -45,6 +46,7 @@ export function TarjetaVisita({
           {hora ? ` ${hora}` : ""}
         </span>
       </div>
+      <EstadoLocalVisita id={visita.id} />
       {visita.notas && (
         <p className="line-clamp-2 rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-700">📝 {visita.notas}</p>
       )}

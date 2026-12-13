@@ -1,4 +1,5 @@
 import { connection } from "next/server";
+import { EstadoSincronizacion } from "@/components/estado-sincronizacion";
 import { AvisoConfiguracion } from "@/components/aviso-configuracion";
 import { Navegacion } from "@/components/navegacion";
 import { supabaseConfigurado } from "@/lib/config";
@@ -17,6 +18,7 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
             <p className="text-lg font-bold leading-tight">Clarea</p>
             <p className="text-xs opacity-80">{perfil.empresas?.nombre}</p>
           </div>
+          <EstadoSincronizacion />
           <form action="/auth/salir" method="post">
             <button className="text-sm opacity-90">Salir</button>
           </form>

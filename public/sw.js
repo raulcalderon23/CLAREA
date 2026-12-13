@@ -1,9 +1,10 @@
 // Service worker de Clarea.
-// Fase 0: guarda la "carcasa" de la app para que abra sin cobertura y
-// muestra /offline si una página no está guardada. El guardado de visitas
-// sin conexión (cola local + sincronización) llega en la fase 2.
+// Guarda las páginas que se visitan (y la ruta del día, que la app pide
+// precargar) para poder abrirlas sin cobertura. Si una página no está
+// guardada, muestra /offline. Los cambios hechos sin cobertura no pasan por
+// aquí: la app los guarda en IndexedDB y los envía al volver la señal.
 
-const VERSION = "clarea-v1";
+const VERSION = "clarea-v2";
 const PRECACHE = ["/offline", "/manifest.webmanifest", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
@@ -56,4 +57,24 @@ self.addEventListener("fetch", (event) => {
         .catch(async () => (await caches.match(request)) || (await caches.match("/offline")))
     );
   }
+});
+
+// La app pide guardar de antemano páginas (la ruta del día y sus visitas).
+self.addEventListener("message", (event) => {
+  const datos = event.data;
+  if (!datos || datos.tipo !== "precargar" || !Array.isArray(datos.urls)) return;
+  event.waitUntil(
+    caches.open(VERSION).then((cache) =>
+      Promise.all(
+        datos.urls
+          .filter((u) => typeof u === "string" && u.startsWith("/"))
+          .slice(0, 40)
+          .map((u) =>
+            fetch(u, { credentials: "same-origin", headers: { Accept: "text/html" } })
+              .then((resp) => (resp.ok && !resp.redirected ? cache.put(u, resp) : null))
+              .catch(() => null)
+          )
+      )
+    )
+  );
 });

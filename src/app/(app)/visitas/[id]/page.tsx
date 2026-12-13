@@ -7,7 +7,8 @@ import { formatear, horaCorta } from "@/lib/fechas";
 import { FormularioAccion } from "@/components/formulario-accion";
 import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES, TAREAS_PISCINA } from "@/lib/piscinas";
 import { ESTADOS, type EstadoVisita } from "@/lib/visitas";
-import { cerrarVisita, reprogramarVisita } from "./acciones";
+import { reabrirVisita, reprogramarVisita } from "./acciones";
+import { EstadoLocalVisita } from "@/components/estado-local-visita";
 import { FormularioVisita, type DatosFormulario } from "./formulario-visita";
 
 export const metadata = { title: "Visita" };
@@ -122,6 +123,8 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
         {c?.notas && <p className="pt-1 text-slate-600">{c.notas}</p>}
       </div>
 
+      <EstadoLocalVisita id={visita.id} />
+
       {visita.estado === "pendiente" ? (
         <>
           <FormularioVisita datos={datos} />
@@ -216,15 +219,9 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
             </section>
           )}
 
-          <form
-            action={async (form: FormData) => {
-              "use server";
-              await cerrarVisita(undefined, form);
-            }}
-            className="text-center"
-          >
+          <form action={reabrirVisita} className="text-center">
             <input type="hidden" name="id" value={visita.id} />
-            <button name="estado" value="pendiente" className="text-sm text-marca underline">
+            <button className="text-sm text-marca underline">
               Corregir esta visita
             </button>
           </form>
