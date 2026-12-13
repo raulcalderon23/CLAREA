@@ -1,4 +1,6 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Migas } from "@/components/migas";
 import { evaluar, RANGOS, type Parametro } from "@/lib/calidad-agua";
 import { usuarioActual } from "@/lib/datos";
 import { formatear, horaCorta } from "@/lib/fechas";
@@ -21,6 +23,8 @@ type Visita = {
   tareas: string[];
   tecnico: { nombre: string } | null;
   piscinas: {
+    id: string;
+    cliente_id: string;
     nombre: string;
     direccion: string | null;
     clientes: {
@@ -47,7 +51,7 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
     .select(
       `id, empresa_id, fecha, hora, estado, notas, fin, tareas,
        tecnico:perfiles(nombre),
-       piscinas(nombre, direccion, clientes(nombre, direccion, municipio, telefono, notas)),
+       piscinas(id, nombre, direccion, cliente_id, clientes(nombre, direccion, municipio, telefono, notas)),
        mediciones(*), productos_aplicados(producto, cantidad, unidad), fotos_visita(id, ruta, creado_en)`
     )
     .eq("id", id)
@@ -80,8 +84,20 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
 
   return (
     <>
+      <Migas
+        items={[
+          { texto: "Programa", href: "/programa/hoy" },
+          {
+            texto: formatear(visita.fecha, { weekday: "short", day: "numeric", month: "short" }),
+            href: `/programa/hoy?fecha=${visita.fecha}`,
+          },
+          { texto: c?.nombre ?? "Visita" },
+        ]}
+      />
       <div>
-        <h1 className="text-2xl font-bold">{c?.nombre}</h1>
+        <h1 className="text-2xl font-bold">
+          <Link href={`/clientes/${visita.piscinas?.cliente_id}`}>{c?.nombre}</Link>
+        </h1>
         <p className="capitalize text-slate-600">
           {visita.piscinas?.nombre} · {formatear(visita.fecha, { weekday: "long", day: "numeric", month: "long" })}
           {visita.hora ? ` · ${horaCorta(visita.hora)}` : ""}
