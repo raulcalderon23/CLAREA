@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
 import { evaluar, RANGOS, type Parametro } from "@/lib/calidad-agua";
 import { usuarioActual } from "@/lib/datos";
-import { formatear } from "@/lib/fechas";
+import { formatear, horaCorta } from "@/lib/fechas";
+import { FormularioAccion } from "@/components/formulario-accion";
 import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES, TAREAS_PISCINA } from "@/lib/piscinas";
 import { ESTADOS, type EstadoVisita } from "@/lib/visitas";
-import { cerrarVisita } from "./acciones";
+import { cerrarVisita, reprogramarVisita } from "./acciones";
 import { FormularioVisita, type DatosFormulario } from "./formulario-visita";
 
 export const metadata = { title: "Visita" };
@@ -13,6 +14,7 @@ type Visita = {
   id: string;
   empresa_id: string;
   fecha: string;
+  hora: string | null;
   estado: EstadoVisita;
   notas: string | null;
   fin: string | null;
@@ -43,7 +45,7 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
   const { data: visita } = await supabase
     .from("visitas")
     .select(
-      `id, empresa_id, fecha, estado, notas, fin, tareas,
+      `id, empresa_id, fecha, hora, estado, notas, fin, tareas,
        tecnico:perfiles(nombre),
        piscinas(nombre, direccion, clientes(nombre, direccion, municipio, telefono, notas)),
        mediciones(*), productos_aplicados(producto, cantidad, unidad), fotos_visita(id, ruta, creado_en)`
@@ -82,6 +84,7 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
         <h1 className="text-2xl font-bold">{c?.nombre}</h1>
         <p className="capitalize text-slate-600">
           {visita.piscinas?.nombre} · {formatear(visita.fecha, { weekday: "long", day: "numeric", month: "long" })}
+          {visita.hora ? ` · ${horaCorta(visita.hora)}` : ""}
         </p>
         <p className="text-sm text-slate-500">👷 {visita.tecnico?.nombre ?? "Sin asignar"}</p>
       </div>
@@ -104,7 +107,26 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
       </div>
 
       {visita.estado === "pendiente" ? (
-        <FormularioVisita datos={datos} />
+        <>
+          <FormularioVisita datos={datos} />
+          <details className="tarjeta">
+            <summary className="cursor-pointer font-semibold text-marca">🗓️ Cambiar día u hora</summary>
+            <div className="pt-3">
+              <FormularioAccion accion={reprogramarVisita.bind(null, visita.id)} textoBoton="Guardar día y hora">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="etiqueta" htmlFor="fecha">Día</label>
+                    <input className="campo" id="fecha" name="fecha" type="date" defaultValue={visita.fecha} required />
+                  </div>
+                  <div>
+                    <label className="etiqueta" htmlFor="hora">Hora</label>
+                    <input className="campo" id="hora" name="hora" type="time" step={900} defaultValue={horaCorta(visita.hora) ?? ""} />
+                  </div>
+                </div>
+              </FormularioAccion>
+            </div>
+          </details>
+        </>
       ) : (
         <>
           <div className="tarjeta space-y-3">

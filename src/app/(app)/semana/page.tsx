@@ -20,6 +20,7 @@ export default async function Semana({ searchParams }: PageProps<"/semana">) {
     .gte("fecha", lunes)
     .lte("fecha", domingo)
     .order("fecha")
+    .order("hora", { nullsFirst: false })
     .order("orden");
   if (!esJefe) consulta = consulta.eq("tecnico_id", perfil.id);
   const { data: visitas, error } = await consulta.returns<VisitaLista[]>();

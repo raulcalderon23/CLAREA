@@ -23,3 +23,13 @@ export function lunesDe(f: string) {
 export function formatear(f: string, opciones: Intl.DateTimeFormatOptions) {
   return aDate(f).toLocaleDateString("es-ES", { timeZone: "UTC", ...opciones });
 }
+
+/** "09:30" o "9:30" (también acepta segundos, como devuelve la base de datos). */
+export function esHoraValida(h: string | undefined | null): h is string {
+  return !!h && /^([01]?\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/.test(h);
+}
+
+/** "09:30:00" → "09:30". */
+export function horaCorta(h: string | null | undefined) {
+  return h ? h.slice(0, 5) : null;
+}

@@ -5,6 +5,7 @@ export type EstadoVisita = "pendiente" | "hecha" | "no_realizada";
 export type VisitaLista = {
   id: string;
   fecha: string;
+  hora: string | null;
   orden: number;
   estado: EstadoVisita;
   notas: string | null;
@@ -19,7 +20,7 @@ export type VisitaLista = {
 
 /** Columnas para la consulta de Supabase que devuelve VisitaLista. */
 export const COLUMNAS_VISITA_LISTA =
-  "id, fecha, orden, estado, notas, fin, tecnico:perfiles(nombre), piscinas(nombre, direccion, clientes(nombre, direccion, municipio))";
+  "id, fecha, hora, orden, estado, notas, fin, tecnico:perfiles(nombre), piscinas(nombre, direccion, clientes(nombre, direccion, municipio))";
 
 export const ESTADOS: Record<EstadoVisita, { texto: string; clase: string }> = {
   pendiente: { texto: "Pendiente", clase: "bg-amber-100 text-amber-800" },

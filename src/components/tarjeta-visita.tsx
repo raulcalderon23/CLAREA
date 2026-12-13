@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { horaCorta } from "@/lib/fechas";
 import { ESTADOS, type VisitaLista } from "@/lib/visitas";
 
 /** Una visita en una lista (ruta de hoy, semana…). */
@@ -27,7 +28,10 @@ export function TarjetaVisita({
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <p className="truncate font-semibold">{c?.nombre}</p>
+          <p className="truncate font-semibold">
+            {visita.hora && <span className="mr-2 text-marca">🕘 {horaCorta(visita.hora)}</span>}
+            {c?.nombre}
+          </p>
           <p className="truncate text-sm text-slate-600">
             {visita.piscinas?.nombre}
             {direccion ? ` · ${direccion}` : ""}
