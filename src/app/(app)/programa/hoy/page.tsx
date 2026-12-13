@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PrecargarRuta } from "@/components/precargar-ruta";
 import { TarjetaVisita } from "@/components/tarjeta-visita";
 import { hoyEnEspana, usuarioActual } from "@/lib/datos";
+import { generarVisitas } from "@/lib/planes";
 import { esFechaValida, formatear, sumarDias } from "@/lib/fechas";
 import { COLUMNAS_VISITA_LISTA, type VisitaLista } from "@/lib/visitas";
 
@@ -12,6 +13,7 @@ export default async function Dia({ searchParams }: PageProps<"/programa/hoy">) 
   const { fecha: pedida } = await searchParams;
   const { supabase, perfil } = await usuarioActual();
   const hoy = hoyEnEspana();
+  await generarVisitas(supabase, hoy);
   const fecha = typeof pedida === "string" && esFechaValida(pedida) ? pedida : hoy;
   const esHoy = fecha === hoy;
 
