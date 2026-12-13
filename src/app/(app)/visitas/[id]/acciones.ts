@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { aNumero, type Parametro } from "@/lib/calidad-agua";
 import { usuarioActual } from "@/lib/datos";
+import { esFechaValida, esHoraValida } from "@/lib/fechas";
 import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES } from "@/lib/piscinas";
 import type { EstadoVisita } from "@/lib/visitas";
 
@@ -93,6 +94,21 @@ export async function cerrarVisita(_: Resultado, form: FormData): Promise<Result
 
   revalidarTodo(id);
   redirect("/hoy");
+}
+
+/** Cambia el día o la hora de una visita pendiente. */
+export async function reprogramarVisita(id: string, _: Resultado, form: FormData): Promise<Resultado> {
+  const { supabase } = await usuarioActual();
+  const fecha = String(form.get("fecha") ?? "");
+  const hora = String(form.get("hora") ?? "");
+  if (!esFechaValida(fecha)) return { error: "Elige un día." };
+  const { error } = await supabase
+    .from("visitas")
+    .update({ fecha, hora: esHoraValida(hora) ? hora : null })
+    .eq("id", id);
+  if (error) return { error: "No se pudo cambiar: " + error.message };
+  revalidarTodo(id);
+  redirect(`/semana?desde=${fecha}`);
 }
 
 function revalidarTodo(id: string) {

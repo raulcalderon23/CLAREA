@@ -10,7 +10,7 @@ export default async function Hoy() {
   const hoy = hoyEnEspana();
   const esJefe = perfil.rol === "admin";
 
-  let consulta = supabase.from("visitas").select(COLUMNAS_VISITA_LISTA).eq("fecha", hoy).order("orden");
+  let consulta = supabase.from("visitas").select(COLUMNAS_VISITA_LISTA).eq("fecha", hoy).order("hora", { nullsFirst: false }).order("orden");
   // Un técnico ve solo su ruta; el jefe ve la de todos.
   if (!esJefe) consulta = consulta.eq("tecnico_id", perfil.id);
   const { data: visitas, error } = await consulta.returns<VisitaLista[]>();

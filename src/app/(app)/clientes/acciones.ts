@@ -3,49 +3,98 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { hoyEnEspana, usuarioActual } from "@/lib/datos";
-import { esFechaValida } from "@/lib/fechas";
+import { aNumero } from "@/lib/calidad-agua";
+import { esFechaValida, esHoraValida } from "@/lib/fechas";
 
 const texto = (f: FormData, k: string) => {
   const v = String(f.get(k) ?? "").trim();
   return v === "" ? null : v;
 };
 
+type Resultado = { error?: string } | undefined;
+
+const datosCliente = (form: FormData) => ({
+  nombre: texto(form, "nombre"),
+  tipo: texto(form, "tipo") ?? "particular",
+  email: texto(form, "email"),
+  telefono: texto(form, "telefono"),
+  direccion: texto(form, "direccion"),
+  municipio: texto(form, "municipio"),
+  codigo_postal: texto(form, "codigo_postal"),
+  notas: texto(form, "notas"),
+});
+
+/** Campos de piscina del formulario. "completo" incluye los de la edición. */
+const datosPiscina = (form: FormData, completo = false) => {
+  const volumen = aNumero(texto(form, "volumen_m3"));
+  const base = {
+    nombre: texto(form, "piscina_nombre") ?? "Piscina",
+    uso: texto(form, "uso") ?? "privada",
+    desinfeccion: texto(form, "desinfeccion") ?? "cloro",
+    volumen_m3: volumen,
+  };
+  if (!completo) return base;
+  return {
+    ...base,
+    direccion: texto(form, "piscina_direccion"),
+    cubierta: form.has("cubierta"),
+    notas: texto(form, "piscina_notas"),
+  };
+};
+
 /** Crea un cliente y, a la vez, su primera piscina. */
-export async function crearCliente(_: { error?: string } | undefined, form: FormData) {
+export async function crearCliente(_: Resultado, form: FormData): Promise<Resultado> {
   const { supabase, perfil } = await usuarioActual();
-  const nombre = texto(form, "nombre");
-  if (!nombre) return { error: "El nombre es obligatorio." };
+  const datos = datosCliente(form);
+  if (!datos.nombre) return { error: "El nombre es obligatorio." };
 
   const { data: cliente, error } = await supabase
     .from("clientes")
-    .insert({
-      empresa_id: perfil.empresa_id,
-      nombre,
-      tipo: texto(form, "tipo") ?? "particular",
-      email: texto(form, "email"),
-      telefono: texto(form, "telefono"),
-      direccion: texto(form, "direccion"),
-      municipio: texto(form, "municipio"),
-      codigo_postal: texto(form, "codigo_postal"),
-      notas: texto(form, "notas"),
-    })
+    .insert({ empresa_id: perfil.empresa_id, ...datos })
     .select("id")
     .single();
   if (error) return { error: "No se pudo guardar el cliente: " + error.message };
 
-  const volumen = texto(form, "volumen_m3");
-  const { error: errorPiscina } = await supabase.from("piscinas").insert({
-    empresa_id: perfil.empresa_id,
-    cliente_id: cliente.id,
-    nombre: texto(form, "piscina_nombre") ?? "Piscina",
-    uso: texto(form, "uso") ?? "privada",
-    desinfeccion: texto(form, "desinfeccion") ?? "cloro",
-    volumen_m3: volumen ? Number(volumen.replace(",", ".")) : null,
-  });
+  const { error: errorPiscina } = await supabase
+    .from("piscinas")
+    .insert({ empresa_id: perfil.empresa_id, cliente_id: cliente.id, ...datosPiscina(form) });
   if (errorPiscina) return { error: "Cliente creado, pero falló la piscina: " + errorPiscina.message };
 
   revalidatePath("/clientes");
   redirect(`/clientes/${cliente.id}`);
+}
+
+export async function editarCliente(id: string, _: Resultado, form: FormData): Promise<Resultado> {
+  const { supabase } = await usuarioActual();
+  const datos = datosCliente(form);
+  if (!datos.nombre) return { error: "El nombre es obligatorio." };
+  const { error } = await supabase.from("clientes").update(datos).eq("id", id);
+  if (error) return { error: "No se pudo guardar: " + error.message };
+  revalidatePath("/clientes");
+  redirect(`/clientes/${id}`);
+}
+
+export async function crearPiscina(clienteId: string, _: Resultado, form: FormData): Promise<Resultado> {
+  const { supabase, perfil } = await usuarioActual();
+  const { error } = await supabase
+    .from("piscinas")
+    .insert({ empresa_id: perfil.empresa_id, cliente_id: clienteId, ...datosPiscina(form, true) });
+  if (error) return { error: "No se pudo guardar la piscina: " + error.message };
+  revalidatePath("/clientes");
+  redirect(`/clientes/${clienteId}`);
+}
+
+export async function editarPiscina(
+  id: string,
+  clienteId: string,
+  _: Resultado,
+  form: FormData
+): Promise<Resultado> {
+  const { supabase } = await usuarioActual();
+  const { error } = await supabase.from("piscinas").update(datosPiscina(form, true)).eq("id", id);
+  if (error) return { error: "No se pudo guardar la piscina: " + error.message };
+  revalidatePath("/clientes");
+  redirect(`/clientes/${clienteId}`);
 }
 
 /** Programa una visita para un día y un técnico. */
@@ -57,6 +106,8 @@ export async function programarVisita(form: FormData) {
   // Solo el jefe puede asignar visitas a otros técnicos.
   const tecnicoPedido = String(form.get("tecnico_id") ?? "");
   const tecnicoId = perfil.rol === "admin" && tecnicoPedido ? tecnicoPedido : perfil.id;
+  const horaPedida = String(form.get("hora") ?? "");
+  const hora = esHoraValida(horaPedida) ? horaPedida : null;
 
   const { count } = await supabase
     .from("visitas")
@@ -69,6 +120,7 @@ export async function programarVisita(form: FormData) {
     piscina_id: piscinaId,
     tecnico_id: tecnicoId,
     fecha,
+    hora,
     orden: (count ?? 0) + 1,
   });
   revalidatePath("/hoy");
