@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { TarjetaVisita } from "@/components/tarjeta-visita";
 import { hoyEnEspana, usuarioActual } from "@/lib/datos";
+import { generarVisitas } from "@/lib/planes";
 import { esFechaValida, formatear, lunesDe, sumarDias } from "@/lib/fechas";
 import { COLUMNAS_VISITA_LISTA, type VisitaLista } from "@/lib/visitas";
 
@@ -10,6 +11,7 @@ export default async function Semana({ searchParams }: PageProps<"/programa/sema
   const { desde } = await searchParams;
   const { supabase, perfil } = await usuarioActual();
   const hoy = hoyEnEspana();
+  await generarVisitas(supabase, hoy);
   const lunes = lunesDe(typeof desde === "string" && esFechaValida(desde) ? desde : hoy);
   const domingo = sumarDias(lunes, 6);
 
@@ -22,6 +24,7 @@ export default async function Semana({ searchParams }: PageProps<"/programa/sema
     .order("fecha")
     .order("hora", { nullsFirst: false })
     .order("orden")
+    .order("creado_en")
     .returns<VisitaLista[]>();
 
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));

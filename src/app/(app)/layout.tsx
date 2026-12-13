@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { connection } from "next/server";
 import { EstadoSincronizacion } from "@/components/estado-sincronizacion";
 import { AvisoConfiguracion } from "@/components/aviso-configuracion";
@@ -19,9 +20,16 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
             <p className="text-xs opacity-80">{perfil.empresas?.nombre}</p>
           </div>
           <EstadoSincronizacion />
-          <form action="/auth/salir" method="post">
-            <button className="text-sm opacity-90">Salir</button>
-          </form>
+          <div className="flex items-center gap-3">
+            {perfil.rol === "admin" && (
+              <Link href="/jefe" className="rounded-lg bg-white/15 px-2 py-1 text-sm font-medium">
+                Jefe
+              </Link>
+            )}
+            <form action="/auth/salir" method="post">
+              <button className="text-sm opacity-90">Salir</button>
+            </form>
+          </div>
         </div>
       </header>
       <main className="mx-auto w-full max-w-xl flex-1 space-y-4 p-4">{children}</main>

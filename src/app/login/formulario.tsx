@@ -3,8 +3,8 @@
 import { useActionState, useState } from "react";
 import { entrar, registrarse } from "./acciones";
 
-export function FormularioLogin() {
-  const [modo, setModo] = useState<"entrar" | "registro">("entrar");
+export function FormularioLogin({ invitado = false }: { invitado?: boolean }) {
+  const [modo, setModo] = useState<"entrar" | "registro">(invitado ? "registro" : "entrar");
   const [estado, accion, enviando] = useActionState(modo === "entrar" ? entrar : registrarse, undefined);
 
   return (
@@ -34,7 +34,7 @@ export function FormularioLogin() {
         className="w-full text-sm text-marca"
         onClick={() => setModo(modo === "entrar" ? "registro" : "entrar")}
       >
-        {modo === "entrar" ? "¿Empresa nueva? Crear una cuenta" : "Ya tengo cuenta, entrar"}
+        {modo === "entrar" ? "¿No tienes cuenta? Crear una" : "Ya tengo cuenta, entrar"}
       </button>
     </form>
   );

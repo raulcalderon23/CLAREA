@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Migas } from "@/components/migas";
-import { evaluar, RANGOS, type Parametro } from "@/lib/calidad-agua";
+import type { Parametro } from "@/lib/calidad-agua";
 import { usuarioActual } from "@/lib/datos";
 import { formatear, horaCorta } from "@/lib/fechas";
 import { FormularioAccion } from "@/components/formulario-accion";
-import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES, TAREAS_PISCINA } from "@/lib/piscinas";
 import { ESTADOS, type EstadoVisita } from "@/lib/visitas";
+import { BotonUbicacionPiscina } from "@/components/boton-ubicacion-piscina";
 import { reabrirVisita, reenviarInforme, reprogramarVisita } from "./acciones";
 import { EstadoLocalVisita } from "@/components/estado-local-visita";
 import { FormularioVisita, type DatosFormulario } from "./formulario-visita";
+import { ResumenVisita } from "@/components/resumen-visita";
 
 export const metadata = { title: "Visita" };
 
@@ -125,6 +126,11 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
           </p>
         )}
         {c?.notas && <p className="pt-1 text-slate-600">{c.notas}</p>}
+        {visita.piscinas?.id && (
+          <div className="pt-2">
+            <BotonUbicacionPiscina piscinaId={visita.piscinas.id} />
+          </div>
+        )}
       </div>
 
       <EstadoLocalVisita id={visita.id} />
@@ -160,68 +166,12 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
             {visita.notas && <p className="rounded-lg bg-slate-50 px-3 py-2">📝 {visita.notas}</p>}
           </div>
 
-          {medicion && (
-            <section className="tarjeta space-y-2">
-              <h2 className="text-lg font-semibold">💧 Agua</h2>
-              <ul className="text-sm">
-                {[...MEDICIONES_PRINCIPALES, ...MEDICIONES_EXTRA]
-                  .filter((p) => medicion[p] != null)
-                  .map((p) => {
-                    const fuera = evaluar(p, medicion[p]) === "fuera";
-                    return (
-                      <li key={p} className="flex justify-between border-t border-slate-100 py-2">
-                        <span>{RANGOS[p].etiqueta}</span>
-                        <span className={fuera ? "font-semibold text-red-600" : "font-semibold text-emerald-700"}>
-                          {fuera ? "⚠ " : ""}
-                          {Number(medicion[p]).toLocaleString("es-ES")} {RANGOS[p].unidad}
-                        </span>
-                      </li>
-                    );
-                  })}
-                {medicion.transparencia_ok && (
-                  <li className="flex justify-between border-t border-slate-100 py-2">
-                    <span>Transparencia</span>
-                    <span className="font-semibold text-emerald-700">Se ve el fondo</span>
-                  </li>
-                )}
-              </ul>
-            </section>
-          )}
-
-          {visita.tareas?.length > 0 && (
-            <section className="tarjeta space-y-1">
-              <h2 className="mb-1 text-lg font-semibold">✅ Tareas</h2>
-              {TAREAS_PISCINA.filter((t) => visita.tareas.includes(t.id)).map((t) => (
-                <p key={t.id} className="text-sm">✓ {t.texto}</p>
-              ))}
-            </section>
-          )}
-
-          {visita.productos_aplicados.length > 0 && (
-            <section className="tarjeta space-y-1">
-              <h2 className="mb-1 text-lg font-semibold">🧪 Productos</h2>
-              {visita.productos_aplicados.map((p, i) => (
-                <p key={i} className="text-sm">
-                  {p.producto}
-                  {p.cantidad != null ? ` · ${Number(p.cantidad).toLocaleString("es-ES")} ${p.unidad ?? ""}` : ""}
-                </p>
-              ))}
-            </section>
-          )}
-
-          {fotos.length > 0 && (
-            <section className="tarjeta space-y-2">
-              <h2 className="text-lg font-semibold">📷 Fotos</h2>
-              <div className="grid grid-cols-3 gap-2">
-                {fotos.map((f) => (
-                  <a key={f.id} href={f.url} target="_blank" rel="noreferrer">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={f.url} alt="Foto de la visita" className="aspect-square w-full rounded-lg object-cover" />
-                  </a>
-                ))}
-              </div>
-            </section>
-          )}
+          <ResumenVisita
+            medicion={medicion}
+            tareas={visita.tareas ?? []}
+            productos={visita.productos_aplicados}
+            fotos={fotos}
+          />
 
           {visita.estado === "hecha" && c?.email && (
             <section className="tarjeta space-y-2 text-sm">

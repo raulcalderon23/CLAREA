@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { hoyEnEspana, usuarioActual } from "@/lib/datos";
+import { generarVisitas } from "@/lib/planes";
 import { formatear, lunesDe, sumarDias } from "@/lib/fechas";
 
 export const metadata = { title: "Programa · mes" };
@@ -21,6 +22,7 @@ export default async function Mes({ searchParams }: PageProps<"/programa/mes">) 
   const { mes: pedido } = await searchParams;
   const { supabase, perfil } = await usuarioActual();
   const hoy = hoyEnEspana();
+  await generarVisitas(supabase, hoy);
   const mes = mesValido(pedido, hoy);
   const primero = `${mes}-01`;
   const ultimo = sumarDias(`${mesVecino(mes, 1)}-01`, -1);

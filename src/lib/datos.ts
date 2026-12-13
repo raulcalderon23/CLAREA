@@ -36,3 +36,18 @@ export async function usuarioActual() {
 export function hoyEnEspana() {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date());
 }
+
+/** Para la app del jefe: si no es jefe, a su programa. */
+export async function jefeActual() {
+  const datos = await usuarioActual();
+  if (datos.perfil.rol !== "admin") redirect("/programa/hoy");
+  return datos;
+}
+
+export type Companero = { id: string; nombre: string; rol: "admin" | "tecnico" };
+
+/** Todas las personas de la empresa (jefes y técnicos), por nombre. */
+export async function equipo(supabase: Awaited<ReturnType<typeof usuarioActual>>["supabase"]) {
+  const { data } = await supabase.from("perfiles").select("id, nombre, rol").order("nombre").returns<Companero[]>();
+  return data ?? [];
+}

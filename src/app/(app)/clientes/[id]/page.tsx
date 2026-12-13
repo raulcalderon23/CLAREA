@@ -2,7 +2,9 @@ import Link from "next/link";
 import { Migas } from "@/components/migas";
 import { notFound } from "next/navigation";
 import { hoyEnEspana, usuarioActual } from "@/lib/datos";
-import { programarVisita } from "../acciones";
+import { formatear, horaCorta } from "@/lib/fechas";
+import { FRECUENCIAS, type Frecuencia } from "@/lib/planes";
+import { programarVisita, quitarPlan } from "../acciones";
 
 export const metadata = { title: "Cliente" };
 
@@ -16,7 +18,7 @@ type Piscina = {
 
 export default async function FichaCliente({ params }: PageProps<"/clientes/[id]">) {
   const { id } = await params;
-  const { supabase } = await usuarioActual();
+  const { supabase, perfil } = await usuarioActual();
   const { data: cliente } = await supabase
     .from("clientes")
     .select("id, nombre, tipo, email, telefono, direccion, municipio, notas, piscinas(id, nombre, uso, desinfeccion, volumen_m3)")
@@ -25,6 +27,20 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
   if (!cliente) notFound();
 
   const piscinas = (cliente.piscinas ?? []) as Piscina[];
+
+  // Visitas fijas (que se repiten) de este técnico en las piscinas del cliente.
+  // Si aún no existe la tabla (falta la migración 0005), no se muestran.
+  const { data: planes } = piscinas.length
+    ? await supabase
+        .from("planes_visita")
+        .select("id, piscina_id, frecuencia, hora, desde")
+        .in("piscina_id", piscinas.map((p) => p.id))
+        .eq("tecnico_id", perfil.id)
+        .eq("activo", true)
+        .order("creado_en")
+        .returns<{ id: string; piscina_id: string; frecuencia: Frecuencia; hora: string | null; desde: string }[]>()
+    : { data: [] };
+  const nombrePiscina = (pid: string) => piscinas.find((p) => p.id === pid)?.nombre ?? "";
   const direccion = [cliente.direccion, cliente.municipio].filter(Boolean).join(", ");
 
   return (
@@ -81,6 +97,41 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
         ))}
       </ul>
 
+      {planes && planes.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="text-lg font-semibold">Visitas fijas</h2>
+          <ul className="space-y-2">
+            {planes.map((plan) => (
+              <li key={plan.id} className="tarjeta flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold">
+                    🔁 {FRECUENCIAS[plan.frecuencia]}
+                    {plan.hora ? ` · ${horaCorta(plan.hora)}` : ""}
+                  </p>
+                  <p className="text-sm text-slate-600">
+                    {piscinas.length > 1 ? `${nombrePiscina(plan.piscina_id)} · ` : ""}
+                    desde el {formatear(plan.desde, { weekday: "long", day: "numeric", month: "short" })}
+                  </p>
+                </div>
+                <form action={quitarPlan}>
+                  <input type="hidden" name="plan_id" value={plan.id} />
+                  <input type="hidden" name="cliente_id" value={cliente.id} />
+                  <details className="text-right">
+                    <summary className="boton-secundario cursor-pointer list-none px-3 py-2 text-sm">Quitar</summary>
+                    <button className="mt-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white">
+                      Sí, quitar
+                    </button>
+                  </details>
+                </form>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-slate-500">
+            Al quitarla se borran sus visitas pendientes de hoy en adelante. Las ya hechas se quedan.
+          </p>
+        </section>
+      )}
+
       {piscinas.length > 0 && (
         <form action={programarVisita} className="tarjeta space-y-3">
           <h2 className="text-lg font-semibold">Programar visita</h2>
@@ -106,6 +157,15 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
               <label className="etiqueta" htmlFor="hora">Hora (opcional)</label>
               <input className="campo" id="hora" name="hora" type="time" step={900} />
             </div>
+          </div>
+          <div>
+            <label className="etiqueta" htmlFor="repetir">Repetir</label>
+            <select className="campo" id="repetir" name="repetir" defaultValue="">
+              <option value="">No, solo ese día</option>
+              {Object.entries(FRECUENCIAS).map(([valor, texto]) => (
+                <option key={valor} value={valor}>{texto}</option>
+              ))}
+            </select>
           </div>
           <button className="boton w-full">Programar</button>
         </form>
