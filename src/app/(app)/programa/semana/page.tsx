@@ -4,26 +4,25 @@ import { hoyEnEspana, usuarioActual } from "@/lib/datos";
 import { esFechaValida, formatear, lunesDe, sumarDias } from "@/lib/fechas";
 import { COLUMNAS_VISITA_LISTA, type VisitaLista } from "@/lib/visitas";
 
-export const metadata = { title: "Semana" };
+export const metadata = { title: "Programa · semana" };
 
-export default async function Semana({ searchParams }: PageProps<"/semana">) {
+export default async function Semana({ searchParams }: PageProps<"/programa/semana">) {
   const { desde } = await searchParams;
   const { supabase, perfil } = await usuarioActual();
-  const esJefe = perfil.rol === "admin";
   const hoy = hoyEnEspana();
   const lunes = lunesDe(typeof desde === "string" && esFechaValida(desde) ? desde : hoy);
   const domingo = sumarDias(lunes, 6);
 
-  let consulta = supabase
+  const { data: visitas, error } = await supabase
     .from("visitas")
     .select(COLUMNAS_VISITA_LISTA)
     .gte("fecha", lunes)
     .lte("fecha", domingo)
+    .eq("tecnico_id", perfil.id)
     .order("fecha")
     .order("hora", { nullsFirst: false })
-    .order("orden");
-  if (!esJefe) consulta = consulta.eq("tecnico_id", perfil.id);
-  const { data: visitas, error } = await consulta.returns<VisitaLista[]>();
+    .order("orden")
+    .returns<VisitaLista[]>();
 
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
   const total = visitas?.length ?? 0;
@@ -32,7 +31,7 @@ export default async function Semana({ searchParams }: PageProps<"/semana">) {
   return (
     <>
       <div className="flex items-center justify-between gap-2">
-        <Link href={`/semana?desde=${sumarDias(lunes, -7)}`} className="boton-secundario px-3 py-2" aria-label="Semana anterior">
+        <Link href={`/programa/semana?desde=${sumarDias(lunes, -7)}`} className="boton-secundario px-3 py-2" aria-label="Semana anterior">
           ‹
         </Link>
         <div className="text-center">
@@ -43,12 +42,12 @@ export default async function Semana({ searchParams }: PageProps<"/semana">) {
             {terminadas}/{total} visitas terminadas
           </p>
         </div>
-        <Link href={`/semana?desde=${sumarDias(lunes, 7)}`} className="boton-secundario px-3 py-2" aria-label="Semana siguiente">
+        <Link href={`/programa/semana?desde=${sumarDias(lunes, 7)}`} className="boton-secundario px-3 py-2" aria-label="Semana siguiente">
           ›
         </Link>
       </div>
       {lunes !== lunesDe(hoy) && (
-        <Link href="/semana" className="block text-center text-sm text-marca underline">
+        <Link href="/programa/semana" className="block text-center text-sm text-marca underline">
           Volver a esta semana
         </Link>
       )}
@@ -61,16 +60,16 @@ export default async function Semana({ searchParams }: PageProps<"/semana">) {
         return (
           <section key={dia} className="space-y-2">
             <h2 className={`flex items-baseline justify-between text-sm font-semibold uppercase tracking-wide ${esHoy ? "text-marca" : "text-slate-500"}`}>
-              <span>
+              <Link href={`/programa/hoy?fecha=${dia}`}>
                 {formatear(dia, { weekday: "long", day: "numeric" })}
                 {esHoy ? " · hoy" : ""}
-              </span>
+              </Link>
               <span className="font-normal normal-case">
                 {delDia.length === 0 ? "libre" : `${delDia.length} ${delDia.length === 1 ? "visita" : "visitas"}`}
               </span>
             </h2>
             {delDia.map((v) => (
-              <TarjetaVisita key={v.id} visita={v} mostrarTecnico={esJefe} />
+              <TarjetaVisita key={v.id} visita={v} />
             ))}
           </section>
         );

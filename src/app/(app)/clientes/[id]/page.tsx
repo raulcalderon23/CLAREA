@@ -15,18 +15,13 @@ type Piscina = {
 
 export default async function FichaCliente({ params }: PageProps<"/clientes/[id]">) {
   const { id } = await params;
-  const { supabase, perfil } = await usuarioActual();
-  const esJefe = perfil.rol === "admin";
+  const { supabase } = await usuarioActual();
   const { data: cliente } = await supabase
     .from("clientes")
     .select("id, nombre, tipo, email, telefono, direccion, municipio, notas, piscinas(id, nombre, uso, desinfeccion, volumen_m3)")
     .eq("id", id)
     .maybeSingle();
   if (!cliente) notFound();
-
-  const { data: tecnicos } = esJefe
-    ? await supabase.from("perfiles").select("id, nombre").order("nombre")
-    : { data: null };
 
   const piscinas = (cliente.piscinas ?? []) as Piscina[];
   const direccion = [cliente.direccion, cliente.municipio].filter(Boolean).join(", ");
@@ -109,16 +104,6 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
               <label className="etiqueta" htmlFor="hora">Hora (opcional)</label>
               <input className="campo" id="hora" name="hora" type="time" step={900} />
             </div>
-            {esJefe && tecnicos && (
-              <div className="col-span-2">
-                <label className="etiqueta" htmlFor="tecnico_id">Técnico</label>
-                <select className="campo" id="tecnico_id" name="tecnico_id" defaultValue={perfil.id}>
-                  {tecnicos.map((t) => (
-                    <option key={t.id} value={t.id}>{t.nombre}</option>
-                  ))}
-                </select>
-              </div>
-            )}
           </div>
           <button className="boton w-full">Programar</button>
         </form>

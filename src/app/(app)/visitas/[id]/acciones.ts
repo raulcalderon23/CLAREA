@@ -93,7 +93,7 @@ export async function cerrarVisita(_: Resultado, form: FormData): Promise<Result
   if (error) return { error: "No se pudo guardar: " + error.message };
 
   revalidarTodo(id);
-  redirect("/hoy");
+  redirect("/programa/hoy");
 }
 
 /** Cambia el día o la hora de una visita pendiente. */
@@ -108,11 +108,10 @@ export async function reprogramarVisita(id: string, _: Resultado, form: FormData
     .eq("id", id);
   if (error) return { error: "No se pudo cambiar: " + error.message };
   revalidarTodo(id);
-  redirect(`/semana?desde=${fecha}`);
+  redirect(`/programa/semana?desde=${fecha}`);
 }
 
 function revalidarTodo(id: string) {
-  revalidatePath("/hoy");
-  revalidatePath("/semana");
+  revalidatePath("/programa", "layout");
   revalidatePath(`/visitas/${id}`);
 }

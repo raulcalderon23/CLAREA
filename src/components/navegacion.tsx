@@ -3,11 +3,10 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+// App del técnico. La del jefe/autónomo tendrá su propia navegación.
 const ENLACES = [
-  { href: "/hoy", texto: "Hoy", icono: "📍" },
-  { href: "/semana", texto: "Semana", icono: "🗓️" },
-  { href: "/clientes", texto: "Clientes", icono: "👥" },
-  { href: "/registro", texto: "Registro", icono: "📋" },
+  { href: "/programa/hoy", activo: "/programa", texto: "Programa", icono: "🗓️" },
+  { href: "/clientes", activo: "/clientes", texto: "Clientes", icono: "👥" },
 ];
 
 /** Barra inferior, pensada para usar con el pulgar. */
@@ -17,7 +16,7 @@ export function Navegacion() {
     <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)]">
       <ul className="mx-auto flex max-w-xl">
         {ENLACES.map((e) => {
-          const activo = ruta.startsWith(e.href);
+          const activo = ruta.startsWith(e.activo) || (e.activo === "/programa" && ruta.startsWith("/visitas"));
           return (
             <li key={e.href} className="flex-1">
               <Link
