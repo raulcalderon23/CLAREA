@@ -1,4 +1,5 @@
 -- Clarea · visitas que se repiten (fase 4)
+-- Se puede pegar otra vez sin problema: no borra datos ni falla si ya existe.
 -- Un "plan" dice: esta piscina se visita cada semana / cada 2 semanas /
 -- cada mes, con este técnico y a esta hora. La app crea las visitas de
 -- los próximos meses a partir de los planes (generar_visitas).
@@ -20,13 +21,17 @@ create index if not exists planes_visita_tecnico on public.planes_visita (tecnic
 
 alter table public.planes_visita enable row level security;
 
+drop policy if exists "leer" on public.planes_visita;
 create policy "leer" on public.planes_visita
   for select using (empresa_id = public.mi_empresa_id());
+drop policy if exists "crear" on public.planes_visita;
 create policy "crear" on public.planes_visita
   for insert with check (empresa_id = public.mi_empresa_id());
+drop policy if exists "editar" on public.planes_visita;
 create policy "editar" on public.planes_visita
   for update using (empresa_id = public.mi_empresa_id())
   with check (empresa_id = public.mi_empresa_id());
+drop policy if exists "borrar" on public.planes_visita;
 create policy "borrar" on public.planes_visita
   for delete using (empresa_id = public.mi_empresa_id() and public.soy_admin());
 
