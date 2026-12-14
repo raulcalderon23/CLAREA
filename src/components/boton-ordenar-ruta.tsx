@@ -17,7 +17,17 @@ function ubicacionActual(): Promise<Punto | null> {
   });
 }
 
-export function BotonOrdenarRuta({ fecha, usarUbicacion }: { fecha: string; usarUbicacion: boolean }) {
+export function BotonOrdenarRuta({
+  fecha,
+  usarUbicacion,
+  tecnicoId,
+  compacto = false,
+}: {
+  fecha: string;
+  usarUbicacion: boolean;
+  tecnicoId?: string;
+  compacto?: boolean;
+}) {
   const router = useRouter();
   const [mensaje, setMensaje] = useState<{ ok: boolean; texto: string } | null>(null);
   const [ocupado, empezar] = useTransition();
@@ -30,7 +40,7 @@ export function BotonOrdenarRuta({ fecha, usarUbicacion }: { fecha: string; usar
     empezar(async () => {
       setMensaje(null);
       const origen = usarUbicacion ? await ubicacionActual() : null;
-      const r = await ordenarRuta(fecha, origen);
+      const r = await ordenarRuta(fecha, origen, tecnicoId);
       setMensaje({ ok: r.ok, texto: r.mensaje });
       router.refresh();
     });
@@ -38,8 +48,17 @@ export function BotonOrdenarRuta({ fecha, usarUbicacion }: { fecha: string; usar
 
   return (
     <div className="space-y-2">
-      <button type="button" onClick={ordenar} disabled={ocupado} className="boton w-full disabled:opacity-60">
-        {ocupado ? "Buscando el mejor orden…" : "🧭 Ordenar por cercanía"}
+      <button
+        type="button"
+        onClick={ordenar}
+        disabled={ocupado}
+        className={
+          compacto
+            ? "boton-secundario px-3 py-1.5 text-sm text-slate-900 ring-slate-300 disabled:opacity-60"
+            : "boton w-full disabled:opacity-60"
+        }
+      >
+        {ocupado ? "Calculando…" : "🧭 Ordenar por cercanía"}
       </button>
       {mensaje && (
         <p className={`text-sm ${mensaje.ok ? "text-slate-600" : "text-red-600"}`} role="status">

@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 const ENLACES = [
   { href: "/jefe", texto: "Panel", icono: "📊" },
   { href: "/jefe/asignar", texto: "Asignar", icono: "🗂️" },
+  { href: "/jefe/clientes", texto: "Clientes", icono: "👥" },
   { href: "/jefe/equipo", texto: "Equipo", icono: "👷" },
 ];
 

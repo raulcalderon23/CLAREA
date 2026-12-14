@@ -1,14 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Migas } from "@/components/migas";
-import { CamposPiscina } from "@/components/campos-piscina";
-import { FormularioAccion } from "@/components/formulario-accion";
 import { usuarioActual } from "@/lib/datos";
-import { editarPiscina } from "../../../acciones";
 
-export const metadata = { title: "Editar piscina" };
+export const metadata = { title: "Piscina" };
 
-export default async function EditarPiscina({ params }: PageProps<"/clientes/[id]/piscinas/[piscinaId]">) {
+/** Ficha de la piscina para el técnico (solo ver; la edita el jefe). */
+export default async function Piscina({ params }: PageProps<"/clientes/[id]/piscinas/[piscinaId]">) {
   const { id, piscinaId } = await params;
   const { supabase } = await usuarioActual();
   const { data: piscina } = await supabase
@@ -28,6 +26,14 @@ export default async function EditarPiscina({ params }: PageProps<"/clientes/[id
     }>();
   if (!piscina) notFound();
 
+  const datos = [
+    ["Uso", piscina.uso === "colectiva" ? "Colectivo (comunidad, hotel…)" : "Privada"],
+    ["Desinfección", piscina.desinfeccion],
+    ["Volumen", piscina.volumen_m3 ? `${piscina.volumen_m3.toLocaleString("es-ES")} m³` : null],
+    ["Cubierta", piscina.cubierta ? "Sí" : "No"],
+    ["Dirección", piscina.direccion],
+  ].filter(([, v]) => v) as [string, string][];
+
   return (
     <>
       <Migas
@@ -37,13 +43,20 @@ export default async function EditarPiscina({ params }: PageProps<"/clientes/[id
           { texto: piscina.nombre },
         ]}
       />
+      <h1 className="text-2xl font-bold">{piscina.nombre}</h1>
+      <dl className="tarjeta divide-y divide-slate-100 text-sm">
+        {datos.map(([k, v]) => (
+          <div key={k} className="flex justify-between gap-3 py-2">
+            <dt className="text-slate-600">{k}</dt>
+            <dd className="text-right font-medium capitalize">{v}</dd>
+          </div>
+        ))}
+      </dl>
+      {piscina.notas && <p className="tarjeta text-sm text-slate-700">📝 {piscina.notas}</p>}
       <Link href={`/clientes/${id}/piscinas/${piscinaId}/registro`} className="boton-secundario w-full">
         📋 Registro sanitario (mediciones)
       </Link>
-      <h1 className="text-2xl font-bold">Editar piscina</h1>
-      <FormularioAccion accion={editarPiscina.bind(null, piscinaId, id)} textoBoton="Guardar cambios">
-        <CamposPiscina valores={piscina} completo />
-      </FormularioAccion>
+      <p className="text-center text-xs text-slate-500">¿Algún dato está mal? Díselo a tu jefe para que lo cambie.</p>
     </>
   );
 }

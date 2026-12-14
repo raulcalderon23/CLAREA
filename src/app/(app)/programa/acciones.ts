@@ -62,16 +62,19 @@ type VisitaRuta = {
 const MAX_BUSQUEDAS = 8;
 
 /**
- * Ordena por cercanía las visitas pendientes del día que no tienen hora.
- * Empieza desde donde está el técnico (si el móvil da la ubicación) o
- * desde la última visita hecha. Las visitas con hora no se mueven.
+ * Ordena por cercanía las visitas pendientes del día de un técnico que no
+ * tienen hora. Lo usa el jefe (app del jefe/autónomo). Empieza desde el
+ * origen dado o desde la última visita hecha. Las visitas con hora no se mueven.
  */
 export async function ordenarRuta(
   fecha: string,
   origen: Punto | null,
+  tecnicoId?: string,
 ): Promise<{ ok: boolean; mensaje: string }> {
   const { supabase, perfil } = await usuarioActual();
   if (!esFechaValida(fecha)) return { ok: false, mensaje: "Fecha no válida." };
+  if (perfil.rol !== "admin") return { ok: false, mensaje: "Solo el jefe puede optimizar rutas." };
+  const tecnico = tecnicoId || perfil.id;
 
   const { data, error } = await supabase
     .from("visitas")
@@ -79,7 +82,7 @@ export async function ordenarRuta(
       "id, hora, estado, piscinas(id, direccion, latitud, longitud, geo_direccion, clientes(direccion, municipio))",
     )
     .eq("fecha", fecha)
-    .eq("tecnico_id", perfil.id)
+    .eq("tecnico_id", tecnico)
     .order("hora", { nullsFirst: false })
     .order("orden")
     .order("creado_en")
@@ -138,6 +141,7 @@ export async function ordenarRuta(
   if (fallo) return { ok: false, mensaje: "No se pudo guardar el orden: " + fallo.error?.message };
 
   revalidatePath("/programa", "layout");
+  revalidatePath("/jefe", "layout");
   if (pendientes.length === 0) return { ok: true, mensaje: "No hay visitas pendientes sin hora que ordenar." };
   const partes = [`Ruta ordenada: ${ordenadas.length} ${ordenadas.length === 1 ? "parada" : "paradas"}.`];
   if (sinSitio.length) {

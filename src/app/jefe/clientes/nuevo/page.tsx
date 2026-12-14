@@ -9,7 +9,7 @@ export const metadata = { title: "Nuevo cliente" };
 export default function NuevoCliente() {
   return (
     <>
-      <Migas items={[{ texto: "Clientes", href: "/clientes" }, { texto: "Nuevo" }]} />
+      <Migas items={[{ texto: "Clientes", href: "/jefe/clientes" }, { texto: "Nuevo" }]} />
       <h1 className="text-2xl font-bold">Nuevo cliente</h1>
       <FormularioAccion accion={crearCliente} textoBoton="Guardar cliente">
         <CamposCliente />

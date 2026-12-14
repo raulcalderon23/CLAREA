@@ -51,9 +51,6 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
           <h1 className="text-2xl font-bold">{cliente.nombre}</h1>
           <p className="capitalize text-slate-600">{cliente.tipo}</p>
         </div>
-        <Link href={`/clientes/${cliente.id}/editar`} className="boton-secundario px-3 py-2 text-sm">
-          ✏️ Editar
-        </Link>
       </div>
 
       <div className="tarjeta space-y-1 text-sm">
@@ -76,9 +73,6 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
 
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Piscinas</h2>
-        <Link href={`/clientes/${cliente.id}/piscinas/nueva`} className="text-sm text-marca underline">
-          + Añadir piscina
-        </Link>
       </div>
       <ul className="space-y-2">
         {piscinas.map((p) => (
@@ -91,7 +85,7 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
                 {p.volumen_m3 ? ` · ${p.volumen_m3} m³` : ""}
               </p>
             </div>
-            <span className="text-sm text-marca">✏️</span>
+            <span className="text-sm text-marca">›</span>
             </Link>
           </li>
         ))}
