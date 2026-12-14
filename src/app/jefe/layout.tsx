@@ -34,10 +34,10 @@ export default async function LayoutJefe({ children }: LayoutProps<"/jefe">) {
         </div>
       </header>
       <div className="mx-auto flex w-full max-w-3xl flex-1 gap-8 lg:max-w-6xl lg:px-6 print:max-w-none print:px-0">
-        <main className="w-full min-w-0 flex-1 space-y-4 p-4 lg:px-0 lg:py-6">{children}</main>
         <aside className="hidden w-60 shrink-0 py-6 lg:block print:hidden">
           <MenuLateralJefe />
         </aside>
+        <main className="w-full min-w-0 flex-1 space-y-4 p-4 lg:px-0 lg:py-6">{children}</main>
       </div>
       <NavegacionJefe />
     </div>

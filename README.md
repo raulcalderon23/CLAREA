@@ -64,7 +64,14 @@ Dirección: `https://<tu-web>/api/mcp/<clave>` (o `https://<tu-web>/api/mcp` con
 Herramientas: ver_agenda, ver_visita, buscar_clientes, ver_equipo, asignar_visita, programar_visita,
 crear_cliente, resumen_registro_sanitario. No puede borrar nada.
 
-### 6. Probar en tu ordenador (opcional)
+### 6. CRM (clientes potenciales)
+1. Pega `supabase/migrations/0010_crm.sql` en Supabase → SQL Editor.
+2. Para que las solicitudes del formulario de la web lleguen a TU CRM, ejecuta una vez en el SQL Editor
+   (con el email con el que entras en la app de gestión):
+   `select public.recibir_solicitudes_en('tu-email@ejemplo.com');`
+   Trae las que ya había y, desde entonces, cada solicitud nueva entra sola como contacto "Nuevo".
+
+### 7. Probar en tu ordenador (opcional)
 ```bash
 npm install
 cp .env.example .env.local   # y rellena los valores

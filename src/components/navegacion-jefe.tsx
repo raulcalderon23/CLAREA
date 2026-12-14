@@ -8,6 +8,7 @@ const ENLACES = [
   { href: "/jefe", texto: "Panel", icono: "📊" },
   { href: "/jefe/asignar", texto: "Asignar", icono: "🗂️" },
   { href: "/jefe/clientes", texto: "Clientes", icono: "👥" },
+  { href: "/jefe/crm", texto: "CRM", icono: "🤝" },
   { href: "/jefe/registro", texto: "Registro", icono: "📋" },
   { href: "/jefe/equipo", texto: "Equipo", icono: "👷" },
 ];
@@ -42,7 +43,7 @@ export function NavegacionJefe() {
   );
 }
 
-/** Ordenador: menú lateral a la derecha. */
+/** Ordenador: menú lateral a la izquierda. */
 export function MenuLateralJefe() {
   const activo = useActivo();
   return (
