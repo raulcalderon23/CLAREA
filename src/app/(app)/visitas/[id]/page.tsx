@@ -8,7 +8,7 @@ import { formatear, horaCorta } from "@/lib/fechas";
 import { FormularioAccion } from "@/components/formulario-accion";
 import { ESTADOS, type EstadoVisita } from "@/lib/visitas";
 import { BotonUbicacionPiscina } from "@/components/boton-ubicacion-piscina";
-import { reabrirVisita, reenviarInforme, reprogramarVisita } from "./acciones";
+import { reabrirVisita, reenviarInforme } from "./acciones";
 import { EstadoLocalVisita } from "@/components/estado-local-visita";
 import { FormularioVisita, type DatosFormulario } from "./formulario-visita";
 import { ResumenVisita } from "@/components/resumen-visita";
@@ -140,23 +140,9 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
       {visita.estado === "pendiente" ? (
         <>
           <FormularioVisita datos={datos} />
-          <details className="tarjeta">
-            <summary className="cursor-pointer font-semibold text-marca">🗓️ Cambiar día u hora</summary>
-            <div className="pt-3">
-              <FormularioAccion accion={reprogramarVisita.bind(null, visita.id)} textoBoton="Guardar día y hora">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="etiqueta" htmlFor="fecha">Día</label>
-                    <input className="campo" id="fecha" name="fecha" type="date" defaultValue={visita.fecha} required />
-                  </div>
-                  <div>
-                    <label className="etiqueta" htmlFor="hora">Hora</label>
-                    <input className="campo" id="hora" name="hora" type="time" step={900} defaultValue={horaCorta(visita.hora) ?? ""} />
-                  </div>
-                </div>
-              </FormularioAccion>
-            </div>
-          </details>
+          <p className="text-center text-xs text-slate-500">
+            ¿Hay que cambiar el día o la hora? Avisa en la oficina: se cambia desde la app de gestión.
+          </p>
         </>
       ) : (
         <>

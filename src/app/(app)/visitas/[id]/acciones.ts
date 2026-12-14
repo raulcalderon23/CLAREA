@@ -1,11 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { aNumero, type Parametro } from "@/lib/calidad-agua";
 import { usuarioActual } from "@/lib/datos";
 import { enviarInforme } from "@/lib/informe";
-import { esFechaValida, esHoraValida } from "@/lib/fechas";
 import { PARAMETROS_VISITA, validarCierre, type CierreVisita } from "@/lib/cierre-visita";
 
 type Resultado = { error?: string } | undefined;
@@ -85,21 +83,6 @@ export async function guardarCierre(c: CierreVisita): Promise<{ ok?: true; error
 
   revalidarTodo(c.id);
   return { ok: true, aviso: avisoInforme };
-}
-
-/** Cambia el día o la hora de una visita pendiente. */
-export async function reprogramarVisita(id: string, _: Resultado, form: FormData): Promise<Resultado> {
-  const { supabase } = await usuarioActual();
-  const fecha = String(form.get("fecha") ?? "");
-  const hora = String(form.get("hora") ?? "");
-  if (!esFechaValida(fecha)) return { error: "Elige un día." };
-  const { error } = await supabase
-    .from("visitas")
-    .update({ fecha, hora: esHoraValida(hora) ? hora : null })
-    .eq("id", id);
-  if (error) return { error: "No se pudo cambiar: " + error.message };
-  revalidarTodo(id);
-  redirect(`/programa/semana?desde=${fecha}`);
 }
 
 /** Botón "Enviar informe" de una visita ya hecha. */

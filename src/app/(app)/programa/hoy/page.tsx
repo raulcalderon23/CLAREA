@@ -66,7 +66,7 @@ export default async function Dia({ searchParams }: PageProps<"/programa/hoy">) 
 
       {visitas?.length === 0 && (
         <div className="tarjeta text-center text-slate-600">
-          No tienes visitas este día. Puedes programarlas desde la ficha de cada cliente.
+          No tienes visitas este día. Las visitas se programan desde la app de gestión.
         </div>
       )}
 
