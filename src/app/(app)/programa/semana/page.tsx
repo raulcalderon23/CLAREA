@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { TarjetaVisita } from "@/components/tarjeta-visita";
+import { HorarioSemanal } from "@/components/horario-semanal";
 import { hoyEnEspana, usuarioActual } from "@/lib/datos";
 import { generarVisitas } from "@/lib/planes";
 import { esFechaValida, formatear, lunesDe, sumarDias } from "@/lib/fechas";
@@ -57,26 +57,14 @@ export default async function Semana({ searchParams }: PageProps<"/programa/sema
 
       {error && <p className="text-red-600">No se pudo cargar la semana: {error.message}</p>}
 
-      {dias.map((dia) => {
-        const delDia = visitas?.filter((v) => v.fecha === dia) ?? [];
-        const esHoy = dia === hoy;
-        return (
-          <section key={dia} className="space-y-2">
-            <h2 className={`flex items-baseline justify-between text-sm font-semibold uppercase tracking-wide ${esHoy ? "text-marca" : "text-slate-500"}`}>
-              <Link href={`/programa/hoy?fecha=${dia}`}>
-                {formatear(dia, { weekday: "long", day: "numeric" })}
-                {esHoy ? " · hoy" : ""}
-              </Link>
-              <span className="font-normal normal-case">
-                {delDia.length === 0 ? "libre" : `${delDia.length} ${delDia.length === 1 ? "visita" : "visitas"}`}
-              </span>
-            </h2>
-            {delDia.map((v) => (
-              <TarjetaVisita key={v.id} visita={v} />
-            ))}
-          </section>
-        );
-      })}
+      <HorarioSemanal
+        dias={dias}
+        hoy={hoy}
+        visitas={visitas ?? []}
+        enlaceVisita={(id) => `/visitas/${id}`}
+        enlaceDia={(dia) => `/programa/hoy?fecha=${dia}`}
+      />
+      {total === 0 && !error && <p className="text-center text-sm text-slate-600">No tienes visitas esta semana.</p>}
     </>
   );
 }

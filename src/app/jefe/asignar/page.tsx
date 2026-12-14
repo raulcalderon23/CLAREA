@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HorarioSemanal } from "@/components/horario-semanal";
 import { SelectorTecnico } from "@/components/selector-tecnico";
 import { equipo, hoyEnEspana, jefeActual } from "@/lib/datos";
 import { esFechaValida, formatear, horaCorta, lunesDe, sumarDias } from "@/lib/fechas";
@@ -167,6 +168,22 @@ export default async function Asignar({ searchParams }: PageProps<"/jefe/asignar
           ›
         </Link>
       </div>
+
+      {lista.length > 0 && (
+        <details className="space-y-2">
+          <summary className="cursor-pointer font-semibold">🗓️ Ver como horario semanal</summary>
+          <div className="pt-2">
+            <HorarioSemanal
+              dias={dias}
+              hoy={hoy}
+              visitas={lista}
+              enlaceVisita={(id) => `/jefe/visitas/${id}`}
+              enlaceDia={(dia) => `/jefe?fecha=${dia}`}
+              mostrarTecnico
+            />
+          </div>
+        </details>
+      )}
 
       {dias.map((dia) => {
         const delDia = lista.filter((v) => v.fecha === dia);
