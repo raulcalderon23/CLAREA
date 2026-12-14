@@ -2,7 +2,8 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { evaluar, RANGOS, type Parametro } from "@/lib/calidad-agua";
 import { formatear } from "@/lib/fechas";
-import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES, TAREAS_PISCINA } from "@/lib/piscinas";
+import { textoTarea } from "@/lib/checklist";
+import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES } from "@/lib/piscinas";
 
 /**
  * Informe de visita por email al cliente (con Resend).
@@ -47,8 +48,8 @@ ${Number(m[p]).toLocaleString("es-ES")} ${RANGOS[p].unidad} ${ok ? "✓" : "⚠"
         })
         .join("")
     : "";
-  const tareas = TAREAS_PISCINA.filter((t) => d.tareas.includes(t.id))
-    .map((t) => `<li>${esc(t.texto)}</li>`)
+  const tareas = d.tareas
+    .map((id) => `<li>${esc(textoTarea(id))}</li>`)
     .join("");
   const productos = d.productos_aplicados
     .map(

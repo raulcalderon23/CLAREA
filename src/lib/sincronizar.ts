@@ -1,6 +1,7 @@
 "use client";
 
 import { guardarCierre } from "@/app/(app)/visitas/[id]/acciones";
+import { enviarIncidencia } from "@/lib/enviar-incidencia";
 import { anotarFallo, esErrorDeRed, leerCola, quitarDeCola } from "@/lib/cola-local";
 import { crearClienteNavegador } from "@/lib/supabase/client";
 
@@ -30,6 +31,12 @@ async function enviarTodo() {
           .from("fotos_visita")
           .insert({ id: el.id, empresa_id: el.empresaId, visita_id: el.visitaId, ruta });
         if (e2 && e2.code !== "23505") throw e2;
+      } else if (el.tipo === "incidencia") {
+        const r = await enviarIncidencia(supabase, el.incidencia, el.foto);
+        if (r.error) {
+          await anotarFallo(clave, el, r.error);
+          continue;
+        }
       } else {
         const r = await guardarCierre(el.cierre);
         if (r.error) {

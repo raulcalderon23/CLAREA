@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { IncidenciasPiscina } from "@/components/incidencias-piscina";
 import { Migas } from "@/components/migas";
 import { usuarioActual } from "@/lib/datos";
 
@@ -8,7 +9,7 @@ export const metadata = { title: "Piscina" };
 /** Ficha de la piscina para el técnico (solo ver; la edita el jefe). */
 export default async function Piscina({ params }: PageProps<"/clientes/[id]/piscinas/[piscinaId]">) {
   const { id, piscinaId } = await params;
-  const { supabase } = await usuarioActual();
+  const { supabase, perfil } = await usuarioActual();
   const { data: piscina } = await supabase
     .from("piscinas")
     .select("nombre, uso, desinfeccion, volumen_m3, direccion, cubierta, notas, clientes(nombre)")
@@ -56,6 +57,7 @@ export default async function Piscina({ params }: PageProps<"/clientes/[id]/pisc
       <Link href={`/clientes/${id}/piscinas/${piscinaId}/registro`} className="boton-secundario w-full">
         📋 Registro sanitario (mediciones)
       </Link>
+      <IncidenciasPiscina supabase={supabase} empresaId={perfil.empresa_id} piscinaId={piscinaId} />
       <p className="text-center text-xs text-slate-500">¿Algún dato está mal? Avisa en la oficina para que lo cambien.</p>
     </>
   );

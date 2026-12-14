@@ -6,10 +6,12 @@
  */
 import { createStore, del, entries, get, set } from "idb-keyval";
 import type { CierreVisita } from "@/lib/cierre-visita";
+import type { NuevaIncidencia } from "@/lib/incidencias";
 
 export type ElementoCola =
   | { tipo: "visita"; cierre: CierreVisita; intentos: number; error?: string }
-  | { tipo: "foto"; id: string; empresaId: string; visitaId: string; blob: Blob; intentos: number; error?: string };
+  | { tipo: "foto"; id: string; empresaId: string; visitaId: string; blob: Blob; intentos: number; error?: string }
+  | { tipo: "incidencia"; incidencia: NuevaIncidencia; foto: Blob | null; intentos: number; error?: string };
 
 const EVENTO = "clarea-cola";
 let almacen: ReturnType<typeof createStore> | null = null;
@@ -24,6 +26,11 @@ export async function guardarVisitaEnCola(cierre: CierreVisita) {
 
 export async function guardarFotoEnCola(foto: { id: string; empresaId: string; visitaId: string; blob: Blob }) {
   await set(`foto:${foto.id}`, { tipo: "foto", ...foto, intentos: 0 } satisfies ElementoCola, db());
+  avisar();
+}
+
+export async function guardarIncidenciaEnCola(incidencia: NuevaIncidencia, foto: Blob | null) {
+  await set(`incidencia:${incidencia.id}`, { tipo: "incidencia", incidencia, foto, intentos: 0 } satisfies ElementoCola, db());
   avisar();
 }
 
