@@ -2,7 +2,7 @@ import { headers } from "next/headers";
 import { CompartirInvitacion } from "@/components/compartir-invitacion";
 import { equipo, hoyEnEspana, jefeActual } from "@/lib/datos";
 import { lunesDe, sumarDias } from "@/lib/fechas";
-import { borrarInvitacion, invitar } from "../acciones";
+import { borrarInvitacion, cambiarRol, invitar, quitarMiembro } from "../acciones";
 
 export const metadata = { title: "Equipo" };
 
@@ -42,22 +42,51 @@ export default async function Equipo() {
           const suyas = (semana ?? []).filter((v) => v.tecnico_id === p.id);
           const hechas = suyas.filter((v) => v.estado !== "pendiente").length;
           return (
-            <li key={p.id} className="tarjeta flex items-center justify-between gap-3">
-              <div>
-                <p className="font-semibold">
-                  {p.nombre}
-                  {p.id === perfil.id ? " (tú)" : ""}
+            <li key={p.id} className="tarjeta space-y-2">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <p className="font-semibold">
+                    {p.nombre}
+                    {p.id === perfil.id ? " (tú)" : ""}
+                  </p>
+                  <p className="text-sm text-slate-600">{p.rol === "admin" ? "Jefe" : "Técnico"}</p>
+                </div>
+                <p className="text-right text-sm text-slate-600">
+                  Esta semana
+                  <br />
+                  <span className="font-semibold text-slate-900">
+                    {hechas}/{suyas.length}
+                  </span>{" "}
+                  hechas
                 </p>
-                <p className="text-sm text-slate-600">{p.rol === "admin" ? "Jefe" : "Técnico"}</p>
               </div>
-              <p className="text-right text-sm text-slate-600">
-                Esta semana
-                <br />
-                <span className="font-semibold text-slate-900">
-                  {hechas}/{suyas.length}
-                </span>{" "}
-                hechas
-              </p>
+              {p.id !== perfil.id && (
+                <details className="text-sm">
+                  <summary className="cursor-pointer text-slate-500 underline">Gestionar</summary>
+                  <div className="mt-2 space-y-3">
+                    <form action={cambiarRol} className="flex gap-2">
+                      <input type="hidden" name="id" value={p.id} />
+                      <input type="hidden" name="rol" value={p.rol === "admin" ? "tecnico" : "admin"} />
+                      <button className="boton-secundario w-full py-2 text-sm">
+                        {p.rol === "admin" ? "Pasar a técnico" : "Hacer jefe (verá y gestionará todo)"}
+                      </button>
+                    </form>
+                    <details>
+                      <summary className="cursor-pointer text-red-700 underline">Quitar del equipo</summary>
+                      <p className="mt-1 text-slate-600">
+                        Dejará de ver los datos de la empresa. Sus visitas pendientes y visitas fijas se quedan sin
+                        técnico para repartirlas, y en el historial su nombre dejará de aparecer.
+                      </p>
+                      <form action={quitarMiembro} className="mt-2">
+                        <input type="hidden" name="id" value={p.id} />
+                        <button className="w-full rounded-lg bg-red-600 px-3 py-2 font-semibold text-white">
+                          Sí, quitar a {p.nombre}
+                        </button>
+                      </form>
+                    </details>
+                  </div>
+                </details>
+              )}
             </li>
           );
         })}

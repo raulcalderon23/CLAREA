@@ -99,3 +99,28 @@ export async function programarVisitaEquipo(form: FormData) {
   refrescar();
   redirect(`/jefe/asignar?desde=${fecha}`);
 }
+
+/** Hace jefe a un técnico o al revés. No se puede cambiar uno mismo (siempre queda un jefe). */
+export async function cambiarRol(form: FormData) {
+  const { supabase, perfil } = await jefeActual();
+  const id = String(form.get("id") ?? "");
+  const rol = form.get("rol");
+  if (!id || id === perfil.id || (rol !== "admin" && rol !== "tecnico")) return;
+  const { error } = await supabase.from("perfiles").update({ rol }).eq("id", id);
+  if (error) throw new Error("No se pudo cambiar el rol: " + error.message);
+  revalidatePath("/jefe/equipo");
+}
+
+/**
+ * Saca a alguien del equipo: deja de ver los datos de la empresa y sus
+ * visitas y visitas fijas se quedan sin técnico (para repartirlas).
+ */
+export async function quitarMiembro(form: FormData) {
+  const { supabase, perfil } = await jefeActual();
+  const id = String(form.get("id") ?? "");
+  if (!id || id === perfil.id) return;
+  const { error } = await supabase.from("perfiles").delete().eq("id", id);
+  if (error) throw new Error("No se pudo quitar: " + error.message);
+  refrescar();
+  redirect("/jefe/equipo");
+}

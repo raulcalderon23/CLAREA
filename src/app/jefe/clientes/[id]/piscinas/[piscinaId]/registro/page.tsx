@@ -2,26 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BotonImprimir } from "@/components/boton-imprimir";
 import { Migas } from "@/components/migas";
-import { evaluar, RANGOS, textoRango, type Parametro } from "@/lib/calidad-agua";
+import { diaEnMadrid, mesVecino, SELECT_REGISTRO, TablaRegistro, type MedicionRegistro } from "@/components/tabla-registro";
 import { hoyEnEspana, jefeActual } from "@/lib/datos";
 import { formatear, sumarDias } from "@/lib/fechas";
 
 export const metadata = { title: "Registro sanitario" };
-
-const COLUMNAS: Parametro[] = ["ph", "cloro_libre", "cloro_combinado", "temperatura", "turbidez"];
-
-type Medicion = Partial<Record<Parametro, number | null>> & {
-  id: string;
-  medido_en: string;
-  transparencia_ok: boolean | null;
-  observaciones: string | null;
-  perfiles: { nombre: string } | null;
-};
-
-function mesVecino(mes: string, delta: number) {
-  const [a, m] = mes.split("-").map(Number);
-  return new Date(Date.UTC(a, m - 1 + delta, 1)).toISOString().slice(0, 7);
-}
 
 /** Libro de registro de controles del agua de una piscina, por meses. */
 export default async function Registro({ params, searchParams }: PageProps<"/jefe/clientes/[id]/piscinas/[piscinaId]/registro">) {
@@ -51,15 +36,14 @@ export default async function Registro({ params, searchParams }: PageProps<"/jef
   // Las horas se guardan en UTC; el margen de un día evita perder los bordes del mes.
   const { data: mediciones, error } = await supabase
     .from("mediciones")
-    .select("id, medido_en, transparencia_ok, observaciones, perfiles(nombre), " + COLUMNAS.join(", "))
+    .select(SELECT_REGISTRO)
     .eq("piscina_id", piscinaId)
     .gte("medido_en", `${sumarDias(desde, -1)}T00:00:00Z`)
     .lt("medido_en", `${sumarDias(hasta, 1)}T00:00:00Z`)
     .order("medido_en")
-    .returns<Medicion[]>();
+    .returns<MedicionRegistro[]>();
 
-  const enMadrid = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid" }).format(new Date(iso));
-  const filas = (mediciones ?? []).filter((m) => enMadrid(m.medido_en).startsWith(mes));
+  const filas = (mediciones ?? []).filter((m) => diaEnMadrid(m.medido_en).startsWith(mes));
   const cli = piscina.clientes;
   const direccion = piscina.direccion || [cli?.direccion, cli?.municipio].filter(Boolean).join(", ");
 
@@ -105,49 +89,7 @@ export default async function Registro({ params, searchParams }: PageProps<"/jef
         {filas.length === 0 ? (
           <p className="text-slate-600">No hay mediciones este mes.</p>
         ) : (
-          <div className="-mx-2 overflow-x-auto">
-            <table className="w-full min-w-[34rem] text-left text-sm">
-              <thead className="text-xs text-slate-500">
-                <tr>
-                  <th className="p-2">Fecha</th>
-                  {COLUMNAS.map((p) => (
-                    <th key={p} className="p-2 text-right">
-                      {RANGOS[p].etiqueta}
-                      <span className="block font-normal">{textoRango(p)}</span>
-                    </th>
-                  ))}
-                  <th className="p-2">Fondo visible</th>
-                  <th className="p-2">Técnico</th>
-                </tr>
-              </thead>
-              <tbody>
-                {filas.map((m) => (
-                  <tr key={m.id} className="border-t border-slate-100">
-                    <td className="whitespace-nowrap p-2">
-                      {new Date(m.medido_en).toLocaleString("es-ES", {
-                        day: "2-digit",
-                        month: "2-digit",
-                        hour: "2-digit",
-                        minute: "2-digit",
-                        timeZone: "Europe/Madrid",
-                      })}
-                    </td>
-                    {COLUMNAS.map((p) => {
-                      const v = m[p];
-                      const fuera = evaluar(p, v) === "fuera";
-                      return (
-                        <td key={p} className={`p-2 text-right ${fuera ? "font-bold text-red-600" : ""}`}>
-                          {v == null ? "—" : `${Number(v).toLocaleString("es-ES")}${fuera ? " ⚠" : ""}`}
-                        </td>
-                      );
-                    })}
-                    <td className="p-2">{m.transparencia_ok == null ? "—" : m.transparencia_ok ? "Sí" : "No"}</td>
-                    <td className="p-2">{m.perfiles?.nombre ?? "—"}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <TablaRegistro filas={filas} />
         )}
         <p className="text-xs text-slate-500">
           Valores de referencia del Real Decreto 742/2013. ⚠ = fuera de rango. Generado con Clarea el{" "}

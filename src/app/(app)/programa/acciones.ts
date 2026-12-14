@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { usuarioActual } from "@/lib/datos";
 import { esFechaValida } from "@/lib/fechas";
-import { buscarCoordenadas, esperar, esPunto, ordenarPorCercania, type Punto } from "@/lib/geo";
+import { esPunto, ordenarPorCercania, type Punto } from "@/lib/geo";
+import { COLUMNAS_UBICACION, coordenadasPiscinas, type PiscinaUbicable } from "@/lib/ubicaciones";
 
 /**
  * Sube o baja una visita en la ruta del día. Solo se mueve entre visitas
@@ -48,18 +49,8 @@ type VisitaRuta = {
   id: string;
   hora: string | null;
   estado: string;
-  piscinas: {
-    id: string;
-    direccion: string | null;
-    latitud: number | null;
-    longitud: number | null;
-    geo_direccion: string | null;
-    clientes: { direccion: string | null; municipio: string | null } | null;
-  } | null;
+  piscinas: PiscinaUbicable | null;
 };
-
-/** Máximo de direcciones nuevas que se buscan cada vez (1 por segundo). */
-const MAX_BUSQUEDAS = 8;
 
 /**
  * Ordena por cercanía las visitas pendientes del día de un técnico que no
@@ -79,7 +70,7 @@ export async function ordenarRuta(
   const { data, error } = await supabase
     .from("visitas")
     .select(
-      "id, hora, estado, piscinas(id, direccion, latitud, longitud, geo_direccion, clientes(direccion, municipio))",
+      `id, hora, estado, piscinas(${COLUMNAS_UBICACION})`,
     )
     .eq("fecha", fecha)
     .eq("tecnico_id", tecnico)
@@ -92,30 +83,7 @@ export async function ordenarRuta(
   }
 
   // 1. Coordenadas de cada piscina (se buscan solo las que faltan o cambiaron).
-  const coordenadas = new Map<string, Punto>();
-  let busquedas = 0;
-  for (const v of data) {
-    const p = v.piscinas;
-    if (!p || coordenadas.has(p.id)) continue;
-    const direccion =
-      p.direccion?.trim() || [p.clientes?.direccion, p.clientes?.municipio].filter(Boolean).join(", ");
-    const guardadas = esPunto(p.latitud, p.longitud);
-    // Si no hay dirección pero sí coordenadas (guardadas con el GPS), valen.
-    if (guardadas && (p.geo_direccion === direccion || p.geo_direccion === "gps")) {
-      coordenadas.set(p.id, { lat: p.latitud!, lng: p.longitud! });
-      continue;
-    }
-    if (!direccion || busquedas >= MAX_BUSQUEDAS) continue;
-    if (busquedas > 0) await esperar(1100);
-    busquedas++;
-    const punto = await buscarCoordenadas(direccion);
-    if (!punto) continue;
-    coordenadas.set(p.id, punto);
-    await supabase
-      .from("piscinas")
-      .update({ latitud: punto.lat, longitud: punto.lng, geo_direccion: direccion })
-      .eq("id", p.id);
-  }
+  const coordenadas = await coordenadasPiscinas(supabase, data.map((v) => v.piscinas));
 
   // 2. Nuevo orden: primero las que tienen hora (como estaban), luego las
   //    ya terminadas, luego las pendientes por cercanía y al final las que
