@@ -137,7 +137,7 @@ export default async function VisitaJefe({ params }: PageProps<"/jefe/visitas/[i
         </form>
       )}
 
-      <Link href={`/clientes/${visita.piscinas?.cliente_id}`} className="block text-center text-sm text-slate-600 underline">
+      <Link href={`/jefe/clientes/${visita.piscinas?.cliente_id}`} className="block text-center text-sm text-slate-600 underline">
         Ver ficha del cliente
       </Link>
     </>

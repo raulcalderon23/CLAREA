@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { BotonOrdenarRuta } from "@/components/boton-ordenar-ruta";
 import { PrecargarRuta } from "@/components/precargar-ruta";
 import { TarjetaVisita } from "@/components/tarjeta-visita";
 import { hoyEnEspana, usuarioActual } from "@/lib/datos";
@@ -73,7 +72,6 @@ export default async function Dia({ searchParams }: PageProps<"/programa/hoy">) 
 
       {visitas && visitas.length > 1 && (
         <div className="space-y-2">
-          {!ordenando && <BotonOrdenarRuta fecha={fecha} usarUbicacion={esHoy} />}
           <div className="flex justify-end">
             {ordenando ? (
               <Link href={enlaceDia} className="boton px-4 py-2 text-sm">
@@ -81,7 +79,7 @@ export default async function Dia({ searchParams }: PageProps<"/programa/hoy">) 
               </Link>
             ) : (
               <Link href={`/programa/hoy?fecha=${fecha}&ordenar=1`} className="text-sm text-marca underline">
-                ↕ Ajustar a mano
+                ↕ Cambiar el orden
               </Link>
             )}
           </div>

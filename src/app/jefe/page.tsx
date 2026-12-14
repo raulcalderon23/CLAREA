@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BotonOrdenarRuta } from "@/components/boton-ordenar-ruta";
 import { equipo, hoyEnEspana, jefeActual } from "@/lib/datos";
 import { esFechaValida, formatear, horaCorta, sumarDias } from "@/lib/fechas";
 import { generarVisitas } from "@/lib/planes";
@@ -92,6 +93,9 @@ export default async function Panel({ searchParams }: PageProps<"/jefe">) {
                 {hechas}/{g.visitas.length} terminadas
               </span>
             </div>
+            {g.id && g.visitas.filter((v) => v.estado === "pendiente" && !v.hora).length > 1 && (
+              <BotonOrdenarRuta fecha={fecha} usarUbicacion={false} tecnicoId={g.id} compacto />
+            )}
             <ul className="space-y-2">
               {g.visitas.map((v) => {
                 const estado = ESTADOS[v.estado];

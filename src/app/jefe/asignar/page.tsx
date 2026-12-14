@@ -62,8 +62,8 @@ export default async function Asignar({ searchParams }: PageProps<"/jefe/asignar
         <summary className="cursor-pointer text-lg font-semibold">➕ Programar visita</summary>
         {opcionesPiscina.length === 0 ? (
           <p className="mt-3 text-sm text-slate-600">
-            Aún no hay piscinas. Los clientes y piscinas se añaden desde la{" "}
-            <Link href="/clientes" className="underline">app del técnico</Link>.
+            Aún no hay piscinas.{" "}
+            <Link href="/jefe/clientes/nuevo" className="underline">Añade el primer cliente</Link>.
           </p>
         ) : (
           <form action={programarVisitaEquipo} className="mt-3 space-y-3">

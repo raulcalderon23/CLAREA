@@ -16,12 +16,11 @@ export default async function Clientes() {
     <>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Clientes</h1>
-        <Link href="/clientes/nuevo" className="boton py-2">+ Nuevo</Link>
       </div>
 
       {error && <p className="text-red-600">No se pudieron cargar los clientes: {error.message}</p>}
       {clientes?.length === 0 && (
-        <div className="tarjeta text-center text-slate-600">Aún no tienes clientes. Empieza añadiendo el primero.</div>
+        <div className="tarjeta text-center text-slate-600">Aún no hay clientes. Los da de alta el jefe desde su app.</div>
       )}
 
       <ul className="space-y-2">
