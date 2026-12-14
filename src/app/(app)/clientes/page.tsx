@@ -1,46 +1,6 @@
-import Link from "next/link";
-import { usuarioActual } from "@/lib/datos";
+import { redirect } from "next/navigation";
 
-export const metadata = { title: "Clientes" };
-
-export default async function Clientes() {
-  const { supabase } = await usuarioActual();
-  const { data: clientes, error } = await supabase
-    .from("clientes")
-    .select("id, nombre, tipo, municipio, piscinas(count)")
-    .eq("activo", true)
-    .order("nombre")
-    .returns<{ id: string; nombre: string; tipo: string; municipio: string | null; piscinas: { count: number }[] }[]>();
-
-  return (
-    <>
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Clientes</h1>
-      </div>
-
-      {error && <p className="text-red-600">No se pudieron cargar los clientes: {error.message}</p>}
-      {clientes?.length === 0 && (
-        <div className="tarjeta text-center text-slate-600">Aún no hay clientes. Los da de alta el jefe desde su app.</div>
-      )}
-
-      <ul className="space-y-2">
-        {clientes?.map((c) => (
-          <li key={c.id}>
-            <Link href={`/clientes/${c.id}`} className="tarjeta flex items-center justify-between">
-              <div>
-                <p className="font-semibold">{c.nombre}</p>
-                <p className="text-sm capitalize text-slate-600">
-                  {c.tipo}
-                  {c.municipio ? ` · ${c.municipio}` : ""}
-                </p>
-              </div>
-              <span className="text-sm text-slate-500">
-                {c.piscinas[0]?.count ?? 0} {c.piscinas[0]?.count === 1 ? "piscina" : "piscinas"}
-              </span>
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </>
-  );
+// El técnico no tiene lista de clientes: llega a cada ficha desde sus visitas.
+export default function Clientes() {
+  redirect("/programa/hoy");
 }

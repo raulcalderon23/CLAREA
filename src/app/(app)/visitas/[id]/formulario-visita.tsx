@@ -342,7 +342,7 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
 
       <section className="tarjeta space-y-3">
         <div>
-          <label className="etiqueta" htmlFor="notas">Nota para el jefe</label>
+          <label className="etiqueta" htmlFor="notas">Nota para la oficina</label>
           <textarea
             className="campo"
             id="notas"

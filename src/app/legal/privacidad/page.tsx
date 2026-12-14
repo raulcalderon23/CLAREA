@@ -41,7 +41,7 @@ export default function Privacidad() {
         (cláusulas contractuales tipo o el Marco de Privacidad de Datos UE-EE. UU.).
       </p>
       <p>
-        Si el jefe de una empresa conecta Clarea con un asistente de IA (Claude, ChatGPT…), los datos que ese
+        Si el responsable de una empresa conecta Clarea con un asistente de IA (Claude, ChatGPT…), los datos que ese
         asistente consulte se envían a su proveedor, elegido y contratado por la empresa, que responde de ese uso.
         La conexión se puede quitar en cualquier momento desde la app.
       </p>

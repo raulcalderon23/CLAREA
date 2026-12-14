@@ -17,7 +17,7 @@ export default async function Bienvenida() {
       </div>
 
       <section className="space-y-2">
-        <h2 className="font-semibold">👷 Me ha invitado mi jefe</h2>
+        <h2 className="font-semibold">👷 Me ha invitado mi empresa</h2>
         <FormularioUnirse codigo={codigo} />
       </section>
 
@@ -30,7 +30,7 @@ export default async function Bienvenida() {
         </details>
       ) : (
         <section className="space-y-2">
-          <h2 className="font-semibold">🏢 Soy el jefe o trabajo por mi cuenta</h2>
+          <h2 className="font-semibold">🏢 Llevo la empresa o trabajo por mi cuenta</h2>
           <FormularioEmpresa />
         </section>
       )}

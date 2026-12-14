@@ -50,7 +50,7 @@ export default async function Equipo() {
                     {p.nombre}
                     {p.id === perfil.id ? " (tú)" : ""}
                   </p>
-                  <p className="text-sm text-slate-600">{p.rol === "admin" ? "Jefe" : "Técnico"}</p>
+                  <p className="text-sm text-slate-600">{p.rol === "admin" ? "Gestión (ve y gestiona todo)" : "Técnico"}</p>
                 </div>
                 <p className="text-right text-sm text-slate-600">
                   Esta semana
@@ -69,7 +69,7 @@ export default async function Equipo() {
                       <input type="hidden" name="id" value={p.id} />
                       <input type="hidden" name="rol" value={p.rol === "admin" ? "tecnico" : "admin"} />
                       <button className="boton-secundario w-full py-2 text-sm">
-                        {p.rol === "admin" ? "Pasar a técnico" : "Hacer jefe (verá y gestionará todo)"}
+                        {p.rol === "admin" ? "Quitar la app de gestión (solo técnico)" : "Dar acceso a la app de gestión"}
                       </button>
                     </form>
                     <details>

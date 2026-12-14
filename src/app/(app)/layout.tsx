@@ -25,7 +25,7 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
             <BotonSugerencia />
             {perfil.rol === "admin" && (
               <Link href="/jefe" className="rounded-lg bg-white/15 px-2 py-1 text-sm font-medium">
-                Jefe
+                App de gestión
               </Link>
             )}
             <form action="/auth/salir" method="post">

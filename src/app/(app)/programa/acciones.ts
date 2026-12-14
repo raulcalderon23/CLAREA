@@ -64,7 +64,7 @@ export async function ordenarRuta(
 ): Promise<{ ok: boolean; mensaje: string }> {
   const { supabase, perfil } = await usuarioActual();
   if (!esFechaValida(fecha)) return { ok: false, mensaje: "Fecha no válida." };
-  if (perfil.rol !== "admin") return { ok: false, mensaje: "Solo el jefe puede optimizar rutas." };
+  if (perfil.rol !== "admin") return { ok: false, mensaje: "Las rutas se optimizan desde la app de gestión." };
   const tecnico = tecnicoId || perfil.id;
 
   const { data, error } = await supabase
