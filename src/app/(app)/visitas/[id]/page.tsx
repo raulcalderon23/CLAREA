@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Migas } from "@/components/migas";
 import type { Parametro } from "@/lib/calidad-agua";
 import { usuarioActual } from "@/lib/datos";
+import { iaConfigurada } from "@/lib/ia";
 import { formatear, horaCorta } from "@/lib/fechas";
 import { FormularioAccion } from "@/components/formulario-accion";
 import { ESTADOS, type EstadoVisita } from "@/lib/visitas";
@@ -86,6 +87,7 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
     medicion: medicion ?? {},
     productos: visita.productos_aplicados,
     fotos,
+    ia: iaConfigurada,
   };
 
   return (

@@ -4,11 +4,13 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { CampoMedicion } from "@/components/campo-medicion";
 import { SubirFotos, type FotoVista } from "@/components/subir-fotos";
-import type { Parametro } from "@/lib/calidad-agua";
+import { aNumero, RANGOS, type Parametro } from "@/lib/calidad-agua";
+import { comprimirFoto } from "@/lib/imagenes";
 import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES, PRODUCTOS_FRECUENTES, TAREAS_PISCINA, UNIDADES } from "@/lib/piscinas";
 import { cierreDesdeFormulario, validarCierre } from "@/lib/cierre-visita";
 import { esErrorDeRed, guardarVisitaEnCola } from "@/lib/cola-local";
 import { guardarCierre } from "./acciones";
+import { leerTira, recomendarDosis, type Dosis } from "./acciones-ia";
 
 export type DatosFormulario = {
   id: string;
@@ -21,7 +23,21 @@ export type DatosFormulario = {
   medicion: Partial<Record<Parametro, number | null>> & { transparencia_ok?: boolean | null };
   productos: { producto: string; cantidad: number | null; unidad: string | null }[];
   fotos: FotoVista[];
+  /** true si la IA está activada (hay clave en el servidor). */
+  ia: boolean;
 };
+
+const PARAMETROS = Object.keys(RANGOS) as Parametro[];
+
+/** Pasa un Blob a base64 (sin el prefijo data:). */
+function aBase64(blob: Blob): Promise<string> {
+  return new Promise((resolver, rechazar) => {
+    const lector = new FileReader();
+    lector.onload = () => resolver(String(lector.result).split(",")[1] ?? "");
+    lector.onerror = () => rechazar(lector.error);
+    lector.readAsDataURL(blob);
+  });
+}
 
 type FilaProducto = { clave: number; producto: string; cantidad: string; unidad: string };
 
@@ -61,6 +77,86 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
   }
   const hayExtra = MEDICIONES_EXTRA.some((p) => datos.medicion[p] != null);
   const [verExtra, setVerExtra] = useState(hayExtra);
+
+  // IA: valores leídos de la foto (vuelven a montar las casillas con ellos).
+  const [iniciales, setIniciales] = useState<Partial<Record<Parametro, number | null>>>(datos.medicion);
+  const [version, setVersion] = useState(0);
+  const [ia, setIa] = useState<{ ocupado: "tira" | "dosis" | null; mensaje: string | null; error: boolean }>({
+    ocupado: null,
+    mensaje: null,
+    error: false,
+  });
+  const [dosis, setDosis] = useState<Dosis | null>(null);
+  const inputTira = useRef<HTMLInputElement>(null);
+
+  /** Lo que hay escrito ahora en las casillas del agua. */
+  function medicionesActuales() {
+    const form = formulario.current ? new FormData(formulario.current) : null;
+    const actuales: Partial<Record<Parametro, number | null>> = {};
+    for (const p of PARAMETROS) {
+      const v = form?.get(p);
+      actuales[p] = typeof v === "string" ? aNumero(v) : (iniciales[p] ?? null);
+    }
+    return actuales;
+  }
+
+  async function alElegirFotoTira(archivo: File | undefined) {
+    if (!archivo) return;
+    if (!navigator.onLine) return setIa({ ocupado: null, mensaje: "La IA necesita cobertura.", error: true });
+    setIa({ ocupado: "tira", mensaje: null, error: false });
+    try {
+      const foto = await aBase64(await comprimirFoto(archivo, 1280, 0.85));
+      const r = await leerTira(foto);
+      if (!r.ok) return setIa({ ocupado: null, mensaje: r.error, error: true });
+      if (!r.datos.se_ve_tira) {
+        return setIa({ ocupado: null, mensaje: "No veo una tira o kit en la foto. Prueba con más luz y de cerca.", error: true });
+      }
+      const actuales = medicionesActuales();
+      const leidos = (["ph", "cloro_libre", "cloro_combinado", "bromo_total", "acido_isocianurico"] as const).filter(
+        (p) => r.datos[p] != null,
+      );
+      for (const p of leidos) actuales[p] = r.datos[p];
+      if (leidos.some((p) => MEDICIONES_EXTRA.includes(p))) setVerExtra(true);
+      setIniciales(actuales);
+      setVersion((v) => v + 1);
+      setIa({
+        ocupado: null,
+        mensaje: `✨ ${r.datos.nota} Revisa los valores antes de guardar.`,
+        error: false,
+      });
+    } catch {
+      setIa({ ocupado: null, mensaje: "No se pudo leer la foto. Prueba otra vez.", error: true });
+    } finally {
+      if (inputTira.current) inputTira.current.value = "";
+    }
+  }
+
+  async function pedirDosis() {
+    if (!navigator.onLine) return setIa({ ocupado: null, mensaje: "La IA necesita cobertura.", error: true });
+    setIa({ ocupado: "dosis", mensaje: null, error: false });
+    setDosis(null);
+    try {
+      const r = await recomendarDosis(datos.id, medicionesActuales());
+      if (!r.ok) return setIa({ ocupado: null, mensaje: r.error, error: true });
+      setDosis(r.datos);
+      setIa({ ocupado: null, mensaje: null, error: false });
+    } catch {
+      setIa({ ocupado: null, mensaje: "No se pudo calcular. Prueba otra vez.", error: true });
+    }
+  }
+
+  function anadirDosis(items: Dosis["productos"]) {
+    setProductos((ps) => [
+      ...ps.filter((p) => p.producto.trim() !== ""),
+      ...items.map((d, i) => ({
+        clave: Date.now() + i,
+        producto: d.producto,
+        cantidad: d.cantidad.toLocaleString("es-ES", { maximumFractionDigits: 2 }),
+        unidad: d.unidad,
+      })),
+    ]);
+    setDosis(null);
+  }
   const [productos, setProductos] = useState<FilaProducto[]>(
     datos.productos.map((p, i) => ({
       clave: i,
@@ -79,16 +175,36 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
 
       <section className="tarjeta space-y-3">
         <h2 className="text-lg font-semibold">💧 Agua</h2>
+        {datos.ia && (
+          <>
+            <input
+              ref={inputTira}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => alElegirFotoTira(e.target.files?.[0])}
+            />
+            <button
+              type="button"
+              disabled={ia.ocupado !== null}
+              onClick={() => inputTira.current?.click()}
+              className="boton-secundario w-full disabled:opacity-60"
+            >
+              {ia.ocupado === "tira" ? "Leyendo la tira…" : "📷 Foto de la tira (la IA rellena)"}
+            </button>
+          </>
+        )}
         <div className="grid grid-cols-2 gap-3">
           {MEDICIONES_PRINCIPALES.map((p) => (
-            <CampoMedicion key={p} parametro={p} inicial={datos.medicion[p]} />
+            <CampoMedicion key={`${p}-${version}`} parametro={p} inicial={iniciales[p]} />
           ))}
         </div>
         {verExtra ? (
           <>
             <div className="grid grid-cols-2 gap-3">
               {MEDICIONES_EXTRA.map((p) => (
-                <CampoMedicion key={p} parametro={p} inicial={datos.medicion[p]} />
+                <CampoMedicion key={`${p}-${version}`} parametro={p} inicial={iniciales[p]} />
               ))}
             </div>
             <label className="flex items-center gap-3 py-1">
@@ -105,6 +221,47 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
           <button type="button" className="text-sm text-marca underline" onClick={() => setVerExtra(true)}>
             + Más mediciones (cloro combinado, temperatura…)
           </button>
+        )}
+        {datos.ia && (
+          <button
+            type="button"
+            disabled={ia.ocupado !== null}
+            onClick={pedirDosis}
+            className="boton-secundario w-full disabled:opacity-60"
+          >
+            {ia.ocupado === "dosis" ? "Calculando…" : "🧪 ¿Qué echo? (IA)"}
+          </button>
+        )}
+        {ia.mensaje && (
+          <p className={`rounded-lg px-3 py-2 text-sm ${ia.error ? "bg-red-50 text-red-700" : "bg-sky-50 text-sky-900"}`}>
+            {ia.mensaje}
+          </p>
+        )}
+        {dosis && (
+          <div className="space-y-2 rounded-lg bg-sky-50 p-3 text-sm text-sky-950">
+            {dosis.productos.length === 0 ? (
+              <p>✨ El agua está bien: no hace falta echar nada.</p>
+            ) : (
+              <>
+                <p className="font-semibold">✨ La IA recomienda:</p>
+                <ul className="space-y-1">
+                  {dosis.productos.map((d, i) => (
+                    <li key={i}>
+                      <span className="font-semibold">
+                        {d.cantidad.toLocaleString("es-ES", { maximumFractionDigits: 2 })} {d.unidad} de {d.producto}
+                      </span>{" "}
+                      · {d.motivo}
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="boton w-full py-2 text-sm" onClick={() => anadirDosis(dosis.productos)}>
+                  Añadir a productos echados
+                </button>
+              </>
+            )}
+            {dosis.aviso && <p className="text-xs">⚠️ {dosis.aviso}</p>}
+            <p className="text-xs text-sky-800">Es una ayuda: comprueba siempre la etiqueta del producto.</p>
+          </div>
         )}
       </section>
 
