@@ -3,6 +3,7 @@ import { BotonOrdenarRuta } from "@/components/boton-ordenar-ruta";
 import { PrimerosPasos } from "@/components/primeros-pasos";
 import { equipo, hoyEnEspana, jefeActual } from "@/lib/datos";
 import { esFechaValida, formatear, horaCorta, sumarDias } from "@/lib/fechas";
+import { contarAbiertas } from "@/lib/incidencias-servidor";
 import { generarVisitas } from "@/lib/planes";
 import { COLUMNAS_VISITA_LISTA, ESTADOS, type VisitaLista } from "@/lib/visitas";
 
@@ -31,7 +32,7 @@ export default async function Panel({ searchParams }: PageProps<"/jefe">) {
       .returns<VisitaPanel[]>(),
   ]);
 
-  const [{ count: numClientes }, { count: numPlanes }, { count: numEjemplo }, { count: seguimientos }] = await Promise.all([
+  const [{ count: numClientes }, { count: numPlanes }, { count: numEjemplo }, { count: seguimientos }, incidencias] = await Promise.all([
     supabase.from("clientes").select("id", { count: "exact", head: true }),
     supabase.from("planes_visita").select("id", { count: "exact", head: true }).eq("activo", true),
     supabase.from("clientes").select("id", { count: "exact", head: true }).like("nombre", "% (ejemplo)"),
@@ -41,6 +42,7 @@ export default async function Panel({ searchParams }: PageProps<"/jefe">) {
       .select("id", { count: "exact", head: true })
       .lte("proxima_fecha", hoy)
       .not("estado", "in", "(cliente,perdido)"),
+    contarAbiertas(supabase),
   ]);
 
   const lista = visitas ?? [];
@@ -58,6 +60,23 @@ export default async function Panel({ searchParams }: PageProps<"/jefe">) {
         planes={numPlanes ?? 0}
         hayEjemplo={(numEjemplo ?? 0) > 0}
       />
+
+      <Link
+        href="/jefe/incidencias"
+        className={`tarjeta flex items-center justify-between ${incidencias > 0 ? "bg-red-50 ring-red-300" : "lg:hidden"}`}
+      >
+        <span>
+          ⚠️{" "}
+          {incidencias > 0 ? (
+            <>
+              <strong>{incidencias}</strong> {incidencias === 1 ? "incidencia abierta" : "incidencias abiertas"}
+            </>
+          ) : (
+            "Incidencias: ninguna abierta"
+          )}
+        </span>
+        <span aria-hidden>›</span>
+      </Link>
 
       {esHoy && (seguimientos ?? 0) > 0 && (
         <Link href="/jefe/crm" className="tarjeta flex items-center justify-between bg-amber-50 ring-amber-300">

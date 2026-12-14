@@ -71,7 +71,15 @@ crear_cliente, resumen_registro_sanitario. No puede borrar nada.
    `select public.recibir_solicitudes_en('tu-email@ejemplo.com');`
    Trae las que ya había y, desde entonces, cada solicitud nueva entra sola como contacto "Nuevo".
 
-### 7. Probar en tu ordenador (opcional)
+### 7. Incidencias y checklist por piscina
+1. Pega `supabase/migrations/0011_incidencias_y_checklist.sql` en Supabase → SQL Editor.
+2. Técnico: en la visita o en la ficha de la piscina, **⚠️ Avisar de un problema** (tipo, frase, foto,
+   urgente). Funciona sin cobertura: se envía sola al volver la señal.
+3. Gestión: **⚠️ Incidencias** (menú lateral, o el aviso del Panel en el móvil) para resolverlas.
+4. Gestión: en Clientes → piscina, **✅ Checklist de la visita**: quitar o añadir tareas y marcar las
+   obligatorias. Sin la migración, todo sigue funcionando con la lista estándar.
+
+### 8. Probar en tu ordenador (opcional)
 ```bash
 npm install
 cp .env.example .env.local   # y rellena los valores
@@ -83,6 +91,9 @@ npm run dev                  # abre http://localhost:3000
 - `src/app/(app)/` pantallas con sesión: `hoy`, `clientes`, `visitas`, `registro`
 - `src/app/login`, `src/app/bienvenida` entrada y alta de empresa
 - `src/lib/calidad-agua.ts` valores de referencia del RD 742/2013
+- `src/lib/langelier.ts` índice de Langelier (calculadora en la Guía del agua)
+- `src/lib/checklist.ts` checklist de tareas por piscina (estándar, propias y obligatorias)
+- `src/lib/incidencias.ts` avisos del técnico a la oficina (tipos, validación; `*-servidor.ts` lee de la BD)
 - `src/lib/supabase/` conexión con Supabase
 - `public/sw.js` service worker (funcionamiento sin cobertura)
 - `supabase/migrations/` cambios de la base de datos, en orden

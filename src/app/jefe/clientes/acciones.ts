@@ -4,6 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { aNumero } from "@/lib/calidad-agua";
+import { leerChecklistDeFormulario } from "@/lib/checklist";
 import { jefeActual } from "@/lib/datos";
 
 const texto = (f: FormData, k: string) => {
@@ -99,6 +100,29 @@ export async function editarPiscina(
   revalidatePath("/clientes");
   revalidatePath("/jefe/clientes");
   redirect(`/jefe/clientes/${clienteId}`);
+}
+
+/** Guarda la checklist de tareas de una piscina (qué se pide y qué es obligatorio). */
+export async function guardarChecklist(
+  id: string,
+  clienteId: string,
+  _: Resultado,
+  form: FormData
+): Promise<Resultado> {
+  const leida = leerChecklistDeFormulario(form);
+  if (!leida.ok) return { error: leida.error };
+  const { supabase } = await jefeActual();
+  const { error } = await supabase.from("piscinas").update({ checklist: leida.checklist }).eq("id", id);
+  if (error) {
+    return {
+      error: /checklist/.test(error.message)
+        ? "Falta aplicar la migración 0011 en Supabase."
+        : "No se pudo guardar la checklist: " + error.message,
+    };
+  }
+  revalidatePath(`/jefe/clientes/${clienteId}/piscinas/${id}`);
+  revalidatePath("/visitas", "layout");
+  return { error: undefined };
 }
 
 /** Programa una visita para un día y un técnico. */

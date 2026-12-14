@@ -4,8 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 // App de gestión: separada de la del técnico (otra barra, otro color).
+// En el móvil no caben todas: las que llevan movil: false se abren desde el Panel.
 const ENLACES = [
   { href: "/jefe", texto: "Panel", icono: "📊" },
+  { href: "/jefe/incidencias", texto: "Incidencias", icono: "⚠️", movil: false },
   { href: "/jefe/asignar", texto: "Asignar", icono: "🗂️" },
   { href: "/jefe/clientes", texto: "Clientes", icono: "👥" },
   { href: "/jefe/crm", texto: "CRM", icono: "🤝" },
@@ -27,7 +29,7 @@ export function NavegacionJefe() {
   return (
     <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] print:hidden lg:hidden">
       <ul className="mx-auto flex max-w-3xl">
-        {ENLACES.map((e) => (
+        {ENLACES.filter((e) => e.movil !== false).map((e) => (
           <li key={e.href} className="flex-1">
             <Link
               href={e.href}

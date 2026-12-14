@@ -2,6 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Migas } from "@/components/migas";
 import type { Parametro } from "@/lib/calidad-agua";
+import { CHECKLIST_ESTANDAR } from "@/lib/checklist";
+import { leerChecklist } from "@/lib/checklist-servidor";
 import { usuarioActual } from "@/lib/datos";
 import { iaConfigurada } from "@/lib/ia";
 import { formatear, horaCorta } from "@/lib/fechas";
@@ -12,6 +14,7 @@ import { reabrirVisita, reenviarInforme } from "./acciones";
 import { EstadoLocalVisita } from "@/components/estado-local-visita";
 import { FormularioVisita, type DatosFormulario } from "./formulario-visita";
 import { ResumenVisita } from "@/components/resumen-visita";
+import { IncidenciasPiscina } from "@/components/incidencias-piscina";
 
 export const metadata = { title: "Visita" };
 
@@ -72,6 +75,7 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
     .map((f, i) => ({ id: f.id, url: firmadas?.[i]?.signedUrl ?? "" }))
     .filter((f) => f.url);
 
+  const checklist = visita.piscinas ? await leerChecklist(supabase, visita.piscinas.id) : CHECKLIST_ESTANDAR;
   const medicion = visita.mediciones[0] ?? null;
   const c = visita.piscinas?.clientes;
   const direccion = visita.piscinas?.direccion || [c?.direccion, c?.municipio].filter(Boolean).join(", ");
@@ -84,6 +88,7 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
     informeEnviado: Boolean(visita.informe_enviado_en),
     notas: visita.notas,
     tareas: visita.tareas ?? [],
+    checklist,
     medicion: medicion ?? {},
     productos: visita.productos_aplicados,
     fotos,
@@ -136,6 +141,15 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
       </div>
 
       <EstadoLocalVisita id={visita.id} />
+
+      {visita.piscinas?.id && (
+        <IncidenciasPiscina
+          supabase={supabase}
+          empresaId={visita.empresa_id}
+          piscinaId={visita.piscinas.id}
+          visitaId={visita.id}
+        />
+      )}
 
       {visita.estado === "pendiente" ? (
         <>

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { aNumero, type Parametro } from "@/lib/calidad-agua";
 import { usuarioActual } from "@/lib/datos";
 import { enviarInforme } from "@/lib/informe";
+import { leerChecklist } from "@/lib/checklist-servidor";
 import { PARAMETROS_VISITA, validarCierre, type CierreVisita } from "@/lib/cierre-visita";
 
 type Resultado = { error?: string } | undefined;
@@ -22,9 +23,6 @@ export async function reabrirVisita(form: FormData) {
  * guardó en el móvil sin cobertura. No redirige: eso lo hace el móvil.
  */
 export async function guardarCierre(c: CierreVisita): Promise<{ ok?: true; error?: string; aviso?: string }> {
-  const aviso = validarCierre(c);
-  if (aviso) return { error: aviso };
-
   const { supabase, perfil } = await usuarioActual();
   const { data: visita, error: errorVisita } = await supabase
     .from("visitas")
@@ -32,6 +30,9 @@ export async function guardarCierre(c: CierreVisita): Promise<{ ok?: true; error
     .eq("id", c.id)
     .single();
   if (errorVisita) return { error: "No se encontró la visita: " + errorVisita.message };
+
+  const aviso = validarCierre(c, await leerChecklist(supabase, visita.piscina_id));
+  if (aviso) return { error: aviso };
 
   // Mediciones: una por visita. Se reemplaza la anterior si la había.
   const valores: Partial<Record<Parametro, number | null>> = {};

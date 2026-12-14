@@ -1,5 +1,6 @@
 import { evaluar, RANGOS, type Parametro } from "@/lib/calidad-agua";
-import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES, TAREAS_PISCINA } from "@/lib/piscinas";
+import { textoTarea } from "@/lib/checklist";
+import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES } from "@/lib/piscinas";
 
 export type MedicionResumen = Partial<Record<Parametro, number | null>> & { transparencia_ok: boolean | null };
 
@@ -49,8 +50,8 @@ export function ResumenVisita({
       {visita.tareas?.length > 0 && (
         <section className="tarjeta space-y-1">
           <h2 className="mb-1 text-lg font-semibold">✅ Tareas</h2>
-          {TAREAS_PISCINA.filter((t) => visita.tareas.includes(t.id)).map((t) => (
-            <p key={t.id} className="text-sm">✓ {t.texto}</p>
+          {visita.tareas.map((id) => (
+            <p key={id} className="text-sm">✓ {textoTarea(id)}</p>
           ))}
         </section>
       )}

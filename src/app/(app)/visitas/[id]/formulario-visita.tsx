@@ -6,7 +6,8 @@ import { CampoMedicion } from "@/components/campo-medicion";
 import { SubirFotos, type FotoVista } from "@/components/subir-fotos";
 import { aNumero, RANGOS, type Parametro } from "@/lib/calidad-agua";
 import { comprimirFoto } from "@/lib/imagenes";
-import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES, PRODUCTOS_FRECUENTES, TAREAS_PISCINA, UNIDADES } from "@/lib/piscinas";
+import type { TareaChecklist } from "@/lib/checklist";
+import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES, PRODUCTOS_FRECUENTES, UNIDADES } from "@/lib/piscinas";
 import { cierreDesdeFormulario, validarCierre } from "@/lib/cierre-visita";
 import { esErrorDeRed, guardarVisitaEnCola } from "@/lib/cola-local";
 import { guardarCierre } from "./acciones";
@@ -20,6 +21,8 @@ export type DatosFormulario = {
   informeEnviado: boolean;
   notas: string | null;
   tareas: string[];
+  /** Tareas que pide esta piscina (las obligatorias van marcadas). */
+  checklist: TareaChecklist[];
   medicion: Partial<Record<Parametro, number | null>> & { transparencia_ok?: boolean | null };
   productos: { producto: string; cantidad: number | null; unidad: string | null }[];
   fotos: FotoVista[];
@@ -51,7 +54,7 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
   async function cerrar(estado: "hecha" | "no_realizada") {
     if (!formulario.current) return;
     const cierre = cierreDesdeFormulario(new FormData(formulario.current), estado);
-    const aviso = validarCierre(cierre);
+    const aviso = validarCierre(cierre, datos.checklist);
     if (aviso) return setError(aviso);
     setError(null);
     setEnviando(true);
@@ -267,16 +270,19 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
 
       <section className="tarjeta space-y-1">
         <h2 className="mb-2 text-lg font-semibold">✅ Tareas</h2>
-        {TAREAS_PISCINA.map((t) => (
+        {datos.checklist.map((t) => (
           <label key={t.id} className="flex items-center gap-3 py-2">
             <input
               type="checkbox"
               name="tareas"
               value={t.id}
               defaultChecked={datos.tareas.includes(t.id)}
-              className="h-6 w-6 accent-marca"
+              className="h-6 w-6 shrink-0 accent-marca"
             />
-            {t.texto}
+            <span>
+              {t.texto}
+              {t.obligatoria && <span className="ml-2 text-xs font-semibold text-amber-700">obligatoria</span>}
+            </span>
           </label>
         ))}
       </section>

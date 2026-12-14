@@ -3,6 +3,7 @@
  * poder guardarlo en el móvil sin cobertura y enviarlo más tarde.
  */
 import { aNumero, type Parametro } from "@/lib/calidad-agua";
+import { obligatoriasPendientes, type TareaChecklist } from "@/lib/checklist";
 import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES } from "@/lib/piscinas";
 
 export type CierreVisita = {
@@ -46,9 +47,17 @@ export function cierreDesdeFormulario(form: FormData, estado: string): CierreVis
   };
 }
 
-/** Devuelve un mensaje si algo no cuadra, o null si se puede guardar. */
-export function validarCierre(c: CierreVisita): string | null {
+/**
+ * Devuelve un mensaje si algo no cuadra, o null si se puede guardar.
+ * Con la checklist de la piscina, también exige las tareas obligatorias.
+ */
+export function validarCierre(c: CierreVisita, checklist: TareaChecklist[] = []): string | null {
   if (c.estado === "no_realizada" && !c.notas) return "Escribe en la nota por qué no se ha podido hacer.";
+  if (c.estado === "hecha") {
+    const faltan = obligatoriasPendientes(checklist, c.tareas);
+    if (faltan.length === 1) return `Falta la tarea obligatoria "${faltan[0].texto}".`;
+    if (faltan.length > 1) return `Faltan tareas obligatorias: ${faltan.map((t) => t.texto).join(", ")}.`;
+  }
   for (const [p, v] of Object.entries(c.mediciones)) {
     if (v && aNumero(v) === null) return `La medición "${p.replace("_", " ")}" no es un número. Revísala.`;
   }
