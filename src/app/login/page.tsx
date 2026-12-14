@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { cookies } from "next/headers";
 import { COOKIE_INVITACION } from "@/lib/equipo";
 import { AvisoConfiguracion } from "@/components/aviso-configuracion";
@@ -21,6 +22,11 @@ export default async function Login() {
         </p>
       )}
       <FormularioLogin invitado={invitado} />
+      <p className="text-center text-xs text-slate-500">
+        <Link href="/" className="underline">Qué es Clarea</Link> ·{" "}
+        <Link href="/legal/privacidad" className="underline">Privacidad</Link> ·{" "}
+        <Link href="/legal/aviso-legal" className="underline">Aviso legal</Link>
+      </p>
     </main>
   );
 }

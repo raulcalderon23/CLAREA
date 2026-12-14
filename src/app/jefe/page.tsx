@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BotonOrdenarRuta } from "@/components/boton-ordenar-ruta";
+import { PrimerosPasos } from "@/components/primeros-pasos";
 import { equipo, hoyEnEspana, jefeActual } from "@/lib/datos";
 import { esFechaValida, formatear, horaCorta, sumarDias } from "@/lib/fechas";
 import { generarVisitas } from "@/lib/planes";
@@ -30,6 +31,12 @@ export default async function Panel({ searchParams }: PageProps<"/jefe">) {
       .returns<VisitaPanel[]>(),
   ]);
 
+  const [{ count: numClientes }, { count: numPlanes }, { count: numEjemplo }] = await Promise.all([
+    supabase.from("clientes").select("id", { count: "exact", head: true }),
+    supabase.from("planes_visita").select("id", { count: "exact", head: true }).eq("activo", true),
+    supabase.from("clientes").select("id", { count: "exact", head: true }).like("nombre", "% (ejemplo)"),
+  ]);
+
   const lista = visitas ?? [];
   const cuenta = (estado: string) => lista.filter((v) => v.estado === estado).length;
   const grupos = [
@@ -39,6 +46,13 @@ export default async function Panel({ searchParams }: PageProps<"/jefe">) {
 
   return (
     <>
+      <PrimerosPasos
+        clientes={numClientes ?? 0}
+        equipo={personas.length}
+        planes={numPlanes ?? 0}
+        hayEjemplo={(numEjemplo ?? 0) > 0}
+      />
+
       <div className="flex items-center justify-between gap-2">
         <Link href={`/jefe?fecha=${sumarDias(fecha, -1)}`} className="boton-secundario px-3 py-2" aria-label="Día anterior">
           ‹

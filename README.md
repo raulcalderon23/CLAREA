@@ -46,7 +46,13 @@ jardinería, IA.
 3. Para enviar a cualquier cliente, Resend pide verificar un dominio tuyo (**Domains**).
    Mientras tanto puedes usar `Clarea <onboarding@resend.dev>`, que solo entrega a tu propio email.
 
-### 4. Probar en tu ordenador (opcional)
+### 4. IA (opcional)
+1. Crea una cuenta en <https://console.anthropic.com>, añade un método de pago con un poco de saldo
+   (Billing) y, en **API Keys**, crea una clave.
+2. En Vercel → Settings → Environment Variables añade `ANTHROPIC_API_KEY` con esa clave y vuelve a desplegar.
+3. Activa: foto de la tira → mediciones y "¿Qué echo?" (técnico), y alta rápida de clientes (jefe).
+
+### 5. Probar en tu ordenador (opcional)
 ```bash
 npm install
 cp .env.example .env.local   # y rellena los valores

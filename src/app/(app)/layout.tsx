@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { BotonSugerencia } from "@/components/boton-sugerencia";
 import { EstadoSincronizacion } from "@/components/estado-sincronizacion";
 import { AvisoConfiguracion } from "@/components/aviso-configuracion";
 import { Navegacion } from "@/components/navegacion";
@@ -21,6 +22,7 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
           </div>
           <EstadoSincronizacion />
           <div className="flex items-center gap-3">
+            <BotonSugerencia />
             {perfil.rol === "admin" && (
               <Link href="/jefe" className="rounded-lg bg-white/15 px-2 py-1 text-sm font-medium">
                 Jefe

@@ -6,6 +6,8 @@ import { FRECUENCIAS, generarVisitas, type Frecuencia } from "@/lib/planes";
 import { COLUMNAS_VISITA_LISTA, ESTADOS, type VisitaLista } from "@/lib/visitas";
 import { quitarPlan } from "@/app/(app)/clientes/acciones";
 import { asignarPlan, asignarVisita, programarVisitaEquipo } from "../acciones";
+import { repartirAutomatico } from "../reparto";
+import { BotonRepartir } from "./boton-repartir";
 
 export const metadata = { title: "Asignar" };
 
@@ -22,7 +24,7 @@ type PiscinaOpcion = { id: string; nombre: string; clientes: { nombre: string } 
 
 /** Repartir el trabajo: quién hace cada visita de la semana y las visitas fijas. */
 export default async function Asignar({ searchParams }: PageProps<"/jefe/asignar">) {
-  const { desde } = await searchParams;
+  const { desde, repartidas, fijas, sinsitio } = await searchParams;
   const { supabase } = await jefeActual();
   const hoy = hoyEnEspana();
   await generarVisitas(supabase, hoy);
@@ -51,6 +53,13 @@ export default async function Asignar({ searchParams }: PageProps<"/jefe/asignar
 
   const lista = visitas ?? [];
   const sinAsignar = lista.filter((v) => !v.tecnico_id).length;
+  const sinAsignarPendientes = lista.filter((v) => !v.tecnico_id && v.estado === "pendiente" && v.fecha >= hoy).length;
+  const planesSinTecnico = (planes ?? []).filter((p) => !p.tecnico_id).length;
+  const numero = (v: unknown) => (typeof v === "string" && /^\d+$/.test(v) ? Number(v) : null);
+  const resultado =
+    numero(repartidas) === null
+      ? null
+      : { sueltas: numero(repartidas)!, fijas: numero(fijas) ?? 0, sinSitio: numero(sinsitio) ?? 0 };
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
   const opcionesPiscina = (piscinas ?? [])
     .map((p) => ({ id: p.id, texto: `${p.clientes?.nombre ?? "?"} · ${p.nombre}` }))
@@ -107,6 +116,40 @@ export default async function Asignar({ searchParams }: PageProps<"/jefe/asignar
           </form>
         )}
       </details>
+
+      {resultado && (
+        <p className="tarjeta border-emerald-300 bg-emerald-50 text-sm" role="status">
+          {resultado.sueltas + resultado.fijas === 0
+            ? "No había nada sin técnico que repartir."
+            : `✅ Repartido: ${[
+                resultado.fijas ? `${resultado.fijas} ${resultado.fijas === 1 ? "visita fija" : "visitas fijas"}` : "",
+                resultado.sueltas ? `${resultado.sueltas} ${resultado.sueltas === 1 ? "visita" : "visitas"} de esta semana` : "",
+              ]
+                .filter(Boolean)
+                .join(" y ")}. Puedes cambiar cualquiera abajo.`}
+          {resultado.sinSitio > 0 &&
+            ` ${resultado.sinSitio} sin dirección encontrada: se han puesto a quien tenía menos trabajo.`}
+        </p>
+      )}
+
+      {personas.length > 0 && (sinAsignarPendientes > 0 || planesSinTecnico > 0) && (
+        <form action={repartirAutomatico} className="tarjeta space-y-2">
+          <input type="hidden" name="lunes" value={lunes} />
+          <p className="font-semibold">🤖 Reparto automático</p>
+          <p className="text-sm text-slate-600">
+            Pone técnico a{" "}
+            {[
+              planesSinTecnico ? `${planesSinTecnico} ${planesSinTecnico === 1 ? "visita fija" : "visitas fijas"}` : "",
+              sinAsignarPendientes ? `${sinAsignarPendientes} ${sinAsignarPendientes === 1 ? "visita" : "visitas"} de esta semana` : "",
+            ]
+              .filter(Boolean)
+              .join(" y ")}
+            . Cada técnico se queda con su zona, sin cargar a nadie de más, y quien ya conoce la piscina tiene
+            preferencia. Lo que ya está asignado no se toca.
+          </p>
+          <BotonRepartir texto="Repartir automáticamente" />
+        </form>
+      )}
 
       <div className="flex items-center justify-between gap-2">
         <Link href={`/jefe/asignar?desde=${sumarDias(lunes, -7)}`} className="boton-secundario px-3 py-2" aria-label="Semana anterior">

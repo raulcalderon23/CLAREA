@@ -16,7 +16,10 @@ export default async function Clientes() {
     <>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">Clientes</h1>
-        <Link href="/jefe/clientes/nuevo" className="boton bg-slate-900 py-2">+ Nuevo</Link>
+        <div className="flex gap-2">
+          <Link href="/jefe/clientes/importar" className="boton-secundario py-2 text-slate-900 ring-slate-300">✨ Alta rápida</Link>
+          <Link href="/jefe/clientes/nuevo" className="boton bg-slate-900 py-2">+ Nuevo</Link>
+        </div>
       </div>
 
       {error && <p className="text-red-600">No se pudieron cargar los clientes: {error.message}</p>}
