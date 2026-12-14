@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { Migas } from "@/components/migas";
 import { notFound } from "next/navigation";
-import { hoyEnEspana, usuarioActual } from "@/lib/datos";
+import { usuarioActual } from "@/lib/datos";
 import { formatear, horaCorta } from "@/lib/fechas";
 import { FRECUENCIAS, type Frecuencia } from "@/lib/planes";
-import { programarVisita, quitarPlan } from "../acciones";
 
 export const metadata = { title: "Cliente" };
 
@@ -107,63 +106,12 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
                     desde el {formatear(plan.desde, { weekday: "long", day: "numeric", month: "short" })}
                   </p>
                 </div>
-                <form action={quitarPlan}>
-                  <input type="hidden" name="plan_id" value={plan.id} />
-                  <input type="hidden" name="cliente_id" value={cliente.id} />
-                  <details className="text-right">
-                    <summary className="boton-secundario cursor-pointer list-none px-3 py-2 text-sm">Quitar</summary>
-                    <button className="mt-2 rounded-lg bg-red-600 px-3 py-2 text-sm font-semibold text-white">
-                      Sí, quitar
-                    </button>
-                  </details>
-                </form>
               </li>
             ))}
           </ul>
-          <p className="text-xs text-slate-500">
-            Al quitarla se borran sus visitas pendientes de hoy en adelante. Las ya hechas se quedan.
-          </p>
         </section>
       )}
 
-      {piscinas.length > 0 && (
-        <form action={programarVisita} className="tarjeta space-y-3">
-          <h2 className="text-lg font-semibold">Programar visita</h2>
-          <input type="hidden" name="cliente_id" value={cliente.id} />
-          {piscinas.length === 1 ? (
-            <input type="hidden" name="piscina_id" value={piscinas[0].id} />
-          ) : (
-            <div>
-              <label className="etiqueta" htmlFor="piscina_id">Piscina</label>
-              <select className="campo" id="piscina_id" name="piscina_id">
-                {piscinas.map((p) => (
-                  <option key={p.id} value={p.id}>{p.nombre}</option>
-                ))}
-              </select>
-            </div>
-          )}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="etiqueta" htmlFor="fecha">Día</label>
-              <input className="campo" id="fecha" name="fecha" type="date" defaultValue={hoyEnEspana()} required />
-            </div>
-            <div>
-              <label className="etiqueta" htmlFor="hora">Hora (opcional)</label>
-              <input className="campo" id="hora" name="hora" type="time" step={900} />
-            </div>
-          </div>
-          <div>
-            <label className="etiqueta" htmlFor="repetir">Repetir</label>
-            <select className="campo" id="repetir" name="repetir" defaultValue="">
-              <option value="">No, solo ese día</option>
-              {Object.entries(FRECUENCIAS).map(([valor, texto]) => (
-                <option key={valor} value={valor}>{texto}</option>
-              ))}
-            </select>
-          </div>
-          <button className="boton w-full">Programar</button>
-        </form>
-      )}
     </>
   );
 }
