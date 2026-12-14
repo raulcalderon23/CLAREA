@@ -40,6 +40,11 @@ export default function Privacidad() {
         Algunos de ellos pueden tratar datos fuera del Espacio Económico Europeo con las garantías del RGPD
         (cláusulas contractuales tipo o el Marco de Privacidad de Datos UE-EE. UU.).
       </p>
+      <p>
+        Si el jefe de una empresa conecta Clarea con un asistente de IA (Claude, ChatGPT…), los datos que ese
+        asistente consulte se envían a su proveedor, elegido y contratado por la empresa, que responde de ese uso.
+        La conexión se puede quitar en cualquier momento desde la app.
+      </p>
       <h2>Tus derechos</h2>
       <p>
         Puedes pedir acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a{" "}

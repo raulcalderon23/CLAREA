@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { headers } from "next/headers";
 import { CompartirInvitacion } from "@/components/compartir-invitacion";
 import { equipo, hoyEnEspana, jefeActual } from "@/lib/datos";
@@ -103,6 +104,14 @@ export default async function Equipo() {
           <button className="boton bg-slate-900">Crear enlace</button>
         </form>
       </section>
+
+      <Link href="/jefe/conector" className="tarjeta flex items-center justify-between gap-3">
+        <div>
+          <p className="font-semibold">🤖 Conectar con un asistente de IA</p>
+          <p className="text-sm text-slate-600">Gestiona Clarea hablando con Claude, ChatGPT…</p>
+        </div>
+        <span aria-hidden>›</span>
+      </Link>
 
       {errorInv && (
         <p className="text-sm text-red-600">
