@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_KEY, SUPABASE_URL, supabaseConfigurado } from "@/lib/config";
 
-const RUTAS_PUBLICAS = ["/login", "/offline", "/auth", "/unirse"];
+const RUTAS_PUBLICAS = ["/login", "/offline", "/auth", "/unirse", "/legal"];
 
 /** Refresca la sesión en cada petición y manda al login si no hay usuario. */
 export async function actualizarSesion(request: NextRequest) {
@@ -28,7 +28,8 @@ export async function actualizarSesion(request: NextRequest) {
   const usuario = data?.claims;
   const ruta = request.nextUrl.pathname;
 
-  if (!usuario && !RUTAS_PUBLICAS.some((p) => ruta.startsWith(p))) {
+  // "/" es la página de presentación cuando no hay sesión.
+  if (!usuario && ruta !== "/" && !RUTAS_PUBLICAS.some((p) => ruta.startsWith(p))) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     return NextResponse.redirect(url);

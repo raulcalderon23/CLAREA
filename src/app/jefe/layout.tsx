@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { BotonSugerencia } from "@/components/boton-sugerencia";
 import { AvisoConfiguracion } from "@/components/aviso-configuracion";
 import { NavegacionJefe } from "@/components/navegacion-jefe";
 import { supabaseConfigurado } from "@/lib/config";
@@ -22,6 +23,7 @@ export default async function LayoutJefe({ children }: LayoutProps<"/jefe">) {
             <p className="text-xs opacity-80">{perfil.empresas?.nombre}</p>
           </div>
           <div className="flex items-center gap-3">
+            <BotonSugerencia />
             <Link href="/programa/hoy" className="rounded-lg bg-white/15 px-2 py-1 text-sm font-medium">
               App técnico
             </Link>
