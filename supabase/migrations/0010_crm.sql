@@ -5,7 +5,7 @@ create table if not exists public.crm_contactos (
   id              uuid primary key default gen_random_uuid(),
   empresa_id      uuid not null references public.empresas (id) on delete cascade,
   nombre          text not null check (char_length(nombre) between 1 and 200),
-  organizacion    text check (char_length(organizacion) <= 200),   -- comunidad, hotel, empresa…
+  organizacion    text check (char_length(organizacion) <= 200),   -- comunidad, hotel, empresa
   telefono        text check (char_length(telefono) <= 60),
   email           text check (char_length(email) <= 200),
   municipio       text check (char_length(municipio) <= 120),
@@ -97,8 +97,7 @@ create trigger solicitud_a_crm after insert on public.solicitudes_piloto
   for each row execute function public.solicitud_a_crm();
 
 -- Elige la empresa que recibe las solicitudes (la tuya) y trae las que ya había.
--- Se ejecuta UNA vez desde el SQL Editor de Supabase (no desde la app):
---   select public.recibir_solicitudes_en('tu-email@ejemplo.com');
+-- Se ejecuta UNA vez desde el SQL Editor de Supabase, con tu email (ver README).
 create or replace function public.recibir_solicitudes_en(email_usuario text)
 returns text
 language plpgsql security definer set search_path = ''
@@ -129,5 +128,4 @@ begin
   return 'Listo: las solicitudes llegarán a tu CRM. Traídas ahora: ' || traidas;
 end;
 $$;
--- Solo desde el SQL Editor (como administrador de la base de datos), nunca desde la app.
 revoke all on function public.recibir_solicitudes_en(text) from public, anon, authenticated;
