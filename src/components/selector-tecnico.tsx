@@ -32,7 +32,7 @@ export function SelectorTecnico({
         {equipo.map((p) => (
           <option key={p.id} value={p.id}>
             {p.nombre}
-            {p.rol === "admin" ? " (jefe)" : ""}
+            {p.rol === "admin" ? " (gestión)" : ""}
           </option>
         ))}
       </select>

@@ -38,7 +38,7 @@ export default async function Piscina({ params }: PageProps<"/clientes/[id]/pisc
     <>
       <Migas
         items={[
-          { texto: "Clientes", href: "/clientes" },
+          { texto: "Programa", href: "/programa/hoy" },
           { texto: piscina.clientes?.nombre ?? "Cliente", href: `/clientes/${id}` },
           { texto: piscina.nombre },
         ]}
@@ -56,7 +56,7 @@ export default async function Piscina({ params }: PageProps<"/clientes/[id]/pisc
       <Link href={`/clientes/${id}/piscinas/${piscinaId}/registro`} className="boton-secundario w-full">
         📋 Registro sanitario (mediciones)
       </Link>
-      <p className="text-center text-xs text-slate-500">¿Algún dato está mal? Díselo a tu jefe para que lo cambie.</p>
+      <p className="text-center text-xs text-slate-500">¿Algún dato está mal? Avisa en la oficina para que lo cambien.</p>
     </>
   );
 }

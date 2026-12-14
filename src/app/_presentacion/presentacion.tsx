@@ -6,7 +6,7 @@ const VENTAJAS = [
   { icono: "💧", titulo: "Mediciones con el rango legal", texto: "pH y cloro en verde o rojo según el RD 742/2013. Registro sanitario en PDF." },
   { icono: "📶", titulo: "Funciona sin cobertura", texto: "En el chalet sin señal se guarda en el móvil y se envía al volver." },
   { icono: "✉️", titulo: "Informe al cliente", texto: "Al terminar, el cliente recibe un email con lo que se hizo y las fotos." },
-  { icono: "📊", titulo: "El jefe lo ve todo", texto: "Qué está hecho, notas de los técnicos y reparto de visitas por cercanía." },
+  { icono: "📊", titulo: "La oficina lo ve todo", texto: "Qué está hecho, notas de los técnicos y reparto de visitas por cercanía." },
   { icono: "✨", titulo: "IA que ahorra tiempo", texto: "Foto de la tira y rellena las mediciones. Pega tu Excel y crea los clientes." },
 ];
 
@@ -27,7 +27,7 @@ export function Presentacion() {
             <span className="text-marca">sin papeles ni WhatsApps</span>
           </h1>
           <p className="mx-auto max-w-2xl text-lg text-slate-600">
-            Rutas, visitas, mediciones e informes en una app sencilla para el técnico y para el jefe. Hecha en España,
+            Rutas, visitas, mediciones e informes en una app sencilla para el técnico y para la oficina. Hecha en España,
             pensada para empresas pequeñas.
           </p>
           <a href="#piloto" className="boton px-6">Quiero probarlo gratis</a>

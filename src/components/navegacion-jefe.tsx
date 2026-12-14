@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-// App del jefe: separada de la del técnico (otra barra, otro color).
+// App de gestión: separada de la del técnico (otra barra, otro color).
 const ENLACES = [
   { href: "/jefe", texto: "Panel", icono: "📊" },
   { href: "/jefe/asignar", texto: "Asignar", icono: "🗂️" },
@@ -12,27 +12,60 @@ const ENLACES = [
   { href: "/jefe/equipo", texto: "Equipo", icono: "👷" },
 ];
 
-export function NavegacionJefe() {
+function useActivo() {
   const ruta = usePathname();
+  return (href: string) =>
+    href === "/jefe"
+      ? ruta === "/jefe" || ruta.startsWith("/jefe/visitas")
+      : ruta.startsWith(href) || (href === "/jefe/equipo" && ruta.startsWith("/jefe/conector"));
+}
+
+/** Móvil y tableta: barra inferior, pensada para el pulgar. */
+export function NavegacionJefe() {
+  const activo = useActivo();
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] print:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-10 border-t border-slate-200 bg-white pb-[env(safe-area-inset-bottom)] print:hidden lg:hidden">
       <ul className="mx-auto flex max-w-3xl">
-        {ENLACES.map((e) => {
-          const activo =
-            e.href === "/jefe" ? ruta === "/jefe" || ruta.startsWith("/jefe/visitas") : ruta.startsWith(e.href);
-          return (
-            <li key={e.href} className="flex-1">
-              <Link
-                href={e.href}
-                className={`flex flex-col items-center py-2 text-xs font-medium ${activo ? "text-slate-900" : "text-slate-500"}`}
-              >
-                <span className="text-xl" aria-hidden>{e.icono}</span>
-                {e.texto}
-              </Link>
-            </li>
-          );
-        })}
+        {ENLACES.map((e) => (
+          <li key={e.href} className="flex-1">
+            <Link
+              href={e.href}
+              className={`flex flex-col items-center py-2 text-xs font-medium ${activo(e.href) ? "text-slate-900" : "text-slate-500"}`}
+            >
+              <span className="text-xl" aria-hidden>{e.icono}</span>
+              {e.texto}
+            </Link>
+          </li>
+        ))}
       </ul>
+    </nav>
+  );
+}
+
+/** Ordenador: menú lateral a la derecha. */
+export function MenuLateralJefe() {
+  const activo = useActivo();
+  return (
+    <nav aria-label="Menú de gestión" className="sticky top-20 space-y-1">
+      {ENLACES.map((e) => (
+        <Link
+          key={e.href}
+          href={e.href}
+          className={`flex items-center gap-3 rounded-xl px-4 py-3 font-medium ${
+            activo(e.href) ? "bg-slate-900 text-white" : "text-slate-700 hover:bg-slate-200"
+          }`}
+        >
+          <span className="text-xl" aria-hidden>{e.icono}</span>
+          {e.texto}
+        </Link>
+      ))}
+      <hr className="my-3 border-slate-200" />
+      <Link href="/jefe/conector" className="flex items-center gap-3 rounded-xl px-4 py-2 text-sm text-slate-600 hover:bg-slate-200">
+        <span aria-hidden>🤖</span> Asistente de IA
+      </Link>
+      <Link href="/programa/hoy" className="flex items-center gap-3 rounded-xl px-4 py-2 text-sm text-slate-600 hover:bg-slate-200">
+        <span aria-hidden>📱</span> App del técnico
+      </Link>
     </nav>
   );
 }

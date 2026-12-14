@@ -89,7 +89,7 @@ export default async function Conector() {
         ))}
         <p className="text-xs text-slate-500">
           Al desconectar, esa dirección deja de funcionar al momento. También deja de funcionar si quien la creó deja de
-          ser jefe. Más información en la <Link href="/legal/privacidad" className="underline">política de privacidad</Link>.
+          tener la app de gestión. Más información en la <Link href="/legal/privacidad" className="underline">política de privacidad</Link>.
         </p>
       </section>
     </>

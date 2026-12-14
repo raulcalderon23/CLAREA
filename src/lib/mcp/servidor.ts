@@ -65,7 +65,7 @@ export function crearServidorMcp(ctx: ContextoMcp) {
     {
       instructions:
         `Clarea es la app de mantenimiento de piscinas de la empresa "${ctx.empresa}". ` +
-        `Estás conectado como ${ctx.nombre} (jefe). Las fechas son de España (Europe/Madrid), formato AAAA-MM-DD; hoy es ${hoyEnEspana()}. ` +
+        `Estás conectado como ${ctx.nombre} (app de gestión). Las fechas son de España (Europe/Madrid), formato AAAA-MM-DD; hoy es ${hoyEnEspana()}. ` +
         "Antes de cambiar algo, busca los ids con ver_agenda, buscar_clientes o ver_equipo. " +
         "Confirma con la persona antes de hacer cambios en bloque.",
     },
@@ -191,7 +191,7 @@ export function crearServidorMcp(ctx: ContextoMcp) {
     "ver_equipo",
     {
       title: "Ver el equipo",
-      description: "Personas del equipo (jefes y técnicos) con su id y las visitas que tienen esta semana.",
+      description: "Personas del equipo (gestión y técnicos) con su id y las visitas que tienen esta semana.",
       annotations: { readOnlyHint: true },
     },
     async () => {
@@ -211,7 +211,7 @@ export function crearServidorMcp(ctx: ContextoMcp) {
           return {
             tecnico_id: p.id,
             nombre: p.nombre,
-            rol: p.rol === "admin" ? "jefe" : "técnico",
+            rol: p.rol === "admin" ? "gestión" : "técnico",
             visitas_esta_semana: suyas.length,
             pendientes_esta_semana: suyas.filter((v) => v.estado === "pendiente").length,
           };

@@ -45,7 +45,7 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
 
   return (
     <>
-      <Migas items={[{ texto: "Clientes", href: "/clientes" }, { texto: cliente.nombre }]} />
+      <Migas items={[{ texto: "Programa", href: "/programa/hoy" }, { texto: cliente.nombre }]} />
       <div className="flex items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold">{cliente.nombre}</h1>

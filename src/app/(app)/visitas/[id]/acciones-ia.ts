@@ -73,7 +73,7 @@ export async function recomendarDosis(
   const piscina = visita?.piscinas;
   if (!piscina) return { ok: false, error: "No se encontró la piscina de esta visita." };
   if (!piscina.volumen_m3) {
-    return { ok: false, error: "Falta el volumen de la piscina (m³). Pide al jefe que lo ponga en la ficha." };
+    return { ok: false, error: "Falta el volumen de la piscina (m³). Pide en la oficina que lo pongan en la ficha." };
   }
 
   const valores = Object.entries(mediciones)

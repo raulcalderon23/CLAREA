@@ -68,7 +68,7 @@ export default async function Registro({ params, searchParams }: PageProps<"/cli
       <div className="print:hidden">
         <Migas
           items={[
-            { texto: "Clientes", href: "/clientes" },
+            { texto: "Programa", href: "/programa/hoy" },
             { texto: cli?.nombre ?? "Cliente", href: `/clientes/${id}` },
             { texto: piscina.nombre, href: `/clientes/${id}/piscinas/${piscinaId}` },
             { texto: "Registro" },

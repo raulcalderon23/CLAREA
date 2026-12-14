@@ -58,7 +58,7 @@ export default async function Dia({ searchParams }: PageProps<"/programa/hoy">) 
 
       {esHoy && visitas && (
         <PrecargarRuta
-          urls={["/programa/hoy", "/programa/semana", "/programa/mes", "/clientes", ...visitas.map((v) => `/visitas/${v.id}`)]}
+          urls={["/programa/hoy", "/programa/semana", "/programa/mes", "/guia", ...visitas.map((v) => `/visitas/${v.id}`)]}
         />
       )}
 
