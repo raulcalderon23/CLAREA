@@ -71,6 +71,10 @@ export default async function Panel({ searchParams }: PageProps<"/jefe">) {
         </span>
         <span aria-hidden>›</span>
       </Link>
+      <Link href="/jefe/material" className="tarjeta flex items-center justify-between lg:hidden">
+        <span>📦 Material: pedidos y gasto</span>
+        <span aria-hidden>›</span>
+      </Link>
 
       <div className="flex items-center justify-between gap-2">
         <Link href={`/jefe?fecha=${sumarDias(fecha, -1)}`} className="boton-secundario px-3 py-2" aria-label="Día anterior">

@@ -59,6 +59,14 @@ export default async function Incidencias({ searchParams }: PageProps<"/jefe/inc
                 Ver la visita
               </Link>
             )}
+            {i.estado === "abierta" && (
+              <Link
+                href={`/jefe/trabajos/nuevo?incidencia=${i.id}`}
+                className="boton-secundario w-full py-2 text-sm"
+              >
+                💶 Hacer presupuesto
+              </Link>
+            )}
             {i.estado === "abierta" ? (
               <details className="rounded-lg bg-slate-50 p-3">
                 <summary className="cursor-pointer font-medium">✓ Marcar como resuelta</summary>

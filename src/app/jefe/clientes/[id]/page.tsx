@@ -74,6 +74,12 @@ export default async function FichaCliente({ params }: PageProps<"/jefe/clientes
         {cliente.notas && <p className="pt-2 text-slate-600">{cliente.notas}</p>}
       </div>
 
+      {piscinas[0] && (
+        <Link href={`/jefe/trabajos/nuevo?piscina=${piscinas[0].id}`} className="boton-secundario w-full">
+          🔧 Nuevo presupuesto para este cliente
+        </Link>
+      )}
+
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-semibold">Piscinas</h2>
         <Link href={`/jefe/clientes/${cliente.id}/piscinas/nueva`} className="text-sm text-marca underline">

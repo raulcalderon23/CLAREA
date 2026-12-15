@@ -4,6 +4,7 @@ import { Migas } from "@/components/migas";
 import { ResumenVisita, type MedicionResumen } from "@/components/resumen-visita";
 import { equipo, jefeActual } from "@/lib/datos";
 import { formatear, horaCorta } from "@/lib/fechas";
+import { trabajoDeVisita } from "@/lib/trabajos-servidor";
 import { ESTADOS, type EstadoVisita } from "@/lib/visitas";
 import { asignarVisita } from "../../acciones";
 
@@ -39,7 +40,7 @@ const horaDe = (iso: string) =>
 export default async function VisitaJefe({ params }: PageProps<"/jefe/visitas/[id]">) {
   const { id } = await params;
   const { supabase } = await jefeActual();
-  const [{ data: visita }, personas] = await Promise.all([
+  const [{ data: visita }, personas, trabajo] = await Promise.all([
     supabase
       .from("visitas")
       .select(
@@ -51,6 +52,7 @@ export default async function VisitaJefe({ params }: PageProps<"/jefe/visitas/[i
       .eq("id", id)
       .maybeSingle<Visita>(),
     equipo(supabase),
+    trabajoDeVisita(supabase, id),
   ]);
   if (!visita) notFound();
 
@@ -82,6 +84,15 @@ export default async function VisitaJefe({ params }: PageProps<"/jefe/visitas/[i
         </p>
         {direccion && <p className="text-sm text-slate-500">📍 {direccion}</p>}
       </div>
+
+      {trabajo && (
+        <Link href={`/jefe/trabajos/${trabajo.id}`} className="tarjeta flex items-center justify-between bg-sky-50 ring-sky-300">
+          <span>
+            🔧 <strong>{trabajo.titulo}</strong>
+          </span>
+          <span aria-hidden>›</span>
+        </Link>
+      )}
 
       <div className="tarjeta space-y-3">
         <p>
