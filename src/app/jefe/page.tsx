@@ -32,16 +32,10 @@ export default async function Panel({ searchParams }: PageProps<"/jefe">) {
       .returns<VisitaPanel[]>(),
   ]);
 
-  const [{ count: numClientes }, { count: numPlanes }, { count: numEjemplo }, { count: seguimientos }, incidencias] = await Promise.all([
+  const [{ count: numClientes }, { count: numPlanes }, { count: numEjemplo }, incidencias] = await Promise.all([
     supabase.from("clientes").select("id", { count: "exact", head: true }),
     supabase.from("planes_visita").select("id", { count: "exact", head: true }).eq("activo", true),
     supabase.from("clientes").select("id", { count: "exact", head: true }).like("nombre", "% (ejemplo)"),
-    // Si falta la migración 0010 da error y simplemente no se muestra.
-    supabase
-      .from("crm_contactos")
-      .select("id", { count: "exact", head: true })
-      .lte("proxima_fecha", hoy)
-      .not("estado", "in", "(cliente,perdido)"),
     contarAbiertas(supabase),
   ]);
 
@@ -77,15 +71,10 @@ export default async function Panel({ searchParams }: PageProps<"/jefe">) {
         </span>
         <span aria-hidden>›</span>
       </Link>
-
-      {esHoy && (seguimientos ?? 0) > 0 && (
-        <Link href="/jefe/crm" className="tarjeta flex items-center justify-between bg-amber-50 ring-amber-300">
-          <span>
-            🤝 <strong>{seguimientos}</strong> {seguimientos === 1 ? "seguimiento" : "seguimientos"} del CRM para hoy
-          </span>
-          <span aria-hidden>›</span>
-        </Link>
-      )}
+      <Link href="/jefe/material" className="tarjeta flex items-center justify-between lg:hidden">
+        <span>📦 Material: pedidos y gasto</span>
+        <span aria-hidden>›</span>
+      </Link>
 
       <div className="flex items-center justify-between gap-2">
         <Link href={`/jefe?fecha=${sumarDias(fecha, -1)}`} className="boton-secundario px-3 py-2" aria-label="Día anterior">

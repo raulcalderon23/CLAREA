@@ -1,7 +1,5 @@
 import { RANGOS, textoRango, type Parametro } from "@/lib/calidad-agua";
-import { iaConfigurada } from "@/lib/ia";
 import { CalculadoraLsi } from "./calculadora-lsi";
-import { ChatGuia } from "./chat-guia";
 
 export const metadata = { title: "Guía del agua" };
 
@@ -55,7 +53,6 @@ export default function Guia() {
         Valores del Real Decreto 742/2013 para piscinas de uso colectivo. Lo que se propone es orientativo: sigue
         siempre la ficha del producto y las normas de tu comunidad autónoma.
       </p>
-      {iaConfigurada && <ChatGuia />}
       <CalculadoraLsi />
       <ul className="space-y-2">
         {QUE_HACER.map(({ parametro, bajo, alto }) => (

@@ -52,32 +52,25 @@ jardinería, IA.
 2. En Vercel → Settings → Environment Variables añade `ANTHROPIC_API_KEY` con esa clave y vuelve a desplegar.
 3. Activa: foto de la tira → mediciones y "¿Qué echo?" (técnico), y alta rápida de clientes (jefe).
 
-### 5. Conector para asistentes de IA (opcional, gratis)
-Permite gestionar Clarea hablando con Claude, ChatGPT u otro asistente compatible con MCP.
-1. Pega `supabase/migrations/0009_conector_ia.sql` en Supabase → SQL Editor.
-2. En Supabase → Project Settings → API Keys → **Secret keys**, copia la clave secreta (`sb_secret_…`).
-3. En Vercel → Settings → Environment Variables añade `SUPABASE_SECRET_KEY` con ese valor y vuelve a desplegar.
-   No la pongas nunca en el código ni la mandes a nadie.
-4. En la app del jefe: Equipo → 🤖 Conectar con un asistente de IA → Crear, y pega la dirección en tu asistente.
+### 5. Migraciones de funciones retiradas
+Las migraciones `0009_conector_ia.sql` y `0010_crm.sql` siguen en la carpeta para no romper el historial,
+pero el conector de IA y el CRM ya no están en la app. Si ya las aplicaste, sus tablas se quedan en
+Supabase sin uso (las solicitudes de la web siguen guardándose en `solicitudes_piloto`). No hace falta pegarlas.
 
-Dirección: `https://<tu-web>/api/mcp/<clave>` (o `https://<tu-web>/api/mcp` con `Authorization: Bearer <clave>`).
-Herramientas: ver_agenda, ver_visita, buscar_clientes, ver_equipo, asignar_visita, programar_visita,
-crear_cliente, resumen_registro_sanitario. No puede borrar nada.
-
-### 6. CRM (clientes potenciales)
-1. Pega `supabase/migrations/0010_crm.sql` en Supabase → SQL Editor.
-2. Para que las solicitudes del formulario de la web lleguen a TU CRM, ejecuta una vez en el SQL Editor
-   (con el email con el que entras en la app de gestión):
-   `select public.recibir_solicitudes_en('tu-email@ejemplo.com');`
-   Trae las que ya había y, desde entonces, cada solicitud nueva entra sola como contacto "Nuevo".
-
-### 7. Incidencias y checklist por piscina
+### 6. Incidencias y checklist por piscina
 1. Pega `supabase/migrations/0011_incidencias_y_checklist.sql` en Supabase → SQL Editor.
 2. Técnico: en la visita o en la ficha de la piscina, **⚠️ Avisar de un problema** (tipo, frase, foto,
    urgente). Funciona sin cobertura: se envía sola al volver la señal.
 3. Gestión: **⚠️ Incidencias** (menú lateral, o el aviso del Panel en el móvil) para resolverlas.
 4. Gestión: en Clientes → piscina, **✅ Checklist de la visita**: quitar o añadir tareas y marcar las
    obligatorias. Sin la migración, todo sigue funcionando con la lista estándar.
+
+### 7. Trabajos, presupuestos y material
+1. Pega `supabase/migrations/0012_trabajos.sql` en Supabase → SQL Editor (antes, la 0011).
+2. Gestión → **🔧 Trabajos**: presupuesto con líneas e IVA → PDF o email al cliente → aceptado →
+   programar la visita. Cuando el técnico la cierra como hecha, el trabajo queda hecho solo.
+   Desde una incidencia, **💶 Hacer presupuesto** lo rellena.
+3. Gestión → **📦 Material**: lo que piden los técnicos ("Falta material") y lo gastado en 7/30/90 días.
 
 ### 8. Probar en tu ordenador (opcional)
 ```bash
@@ -93,6 +86,8 @@ npm run dev                  # abre http://localhost:3000
 - `src/lib/calidad-agua.ts` valores de referencia del RD 742/2013
 - `src/lib/langelier.ts` índice de Langelier (calculadora en la Guía del agua)
 - `src/lib/checklist.ts` checklist de tareas por piscina (estándar, propias y obligatorias)
+- `src/lib/trabajos.ts` trabajos y presupuestos (estados, totales con IVA); `presupuesto-email.ts` el email
+- `src/lib/material.ts` suma del material gastado
 - `src/lib/incidencias.ts` avisos del técnico a la oficina (tipos, validación; `*-servidor.ts` lee de la BD)
 - `src/lib/supabase/` conexión con Supabase
 - `public/sw.js` service worker (funcionamiento sin cobertura)

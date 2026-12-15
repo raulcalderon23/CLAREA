@@ -4,6 +4,7 @@ import { Migas } from "@/components/migas";
 import type { Parametro } from "@/lib/calidad-agua";
 import { CHECKLIST_ESTANDAR } from "@/lib/checklist";
 import { leerChecklist } from "@/lib/checklist-servidor";
+import { trabajoDeVisita } from "@/lib/trabajos-servidor";
 import { usuarioActual } from "@/lib/datos";
 import { iaConfigurada } from "@/lib/ia";
 import { formatear, horaCorta } from "@/lib/fechas";
@@ -75,7 +76,10 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
     .map((f, i) => ({ id: f.id, url: firmadas?.[i]?.signedUrl ?? "" }))
     .filter((f) => f.url);
 
-  const checklist = visita.piscinas ? await leerChecklist(supabase, visita.piscinas.id) : CHECKLIST_ESTANDAR;
+  const [checklist, trabajo] = await Promise.all([
+    visita.piscinas ? leerChecklist(supabase, visita.piscinas.id) : CHECKLIST_ESTANDAR,
+    trabajoDeVisita(supabase, visita.id),
+  ]);
   const medicion = visita.mediciones[0] ?? null;
   const c = visita.piscinas?.clientes;
   const direccion = visita.piscinas?.direccion || [c?.direccion, c?.municipio].filter(Boolean).join(", ");
@@ -139,6 +143,14 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
           </div>
         )}
       </div>
+
+      {trabajo && (
+        <section className="tarjeta space-y-1 bg-sky-50 ring-sky-300">
+          <p className="text-sm font-semibold text-sky-800">🔧 Trabajo a hacer</p>
+          <p className="text-lg font-semibold">{trabajo.titulo}</p>
+          {trabajo.descripcion && <p className="whitespace-pre-line text-sm">{trabajo.descripcion}</p>}
+        </section>
+      )}
 
       <EstadoLocalVisita id={visita.id} />
 
