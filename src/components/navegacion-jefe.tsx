@@ -10,7 +10,6 @@ const ENLACES = [
   { href: "/jefe/incidencias", texto: "Incidencias", icono: "⚠️", movil: false },
   { href: "/jefe/asignar", texto: "Asignar", icono: "🗂️" },
   { href: "/jefe/clientes", texto: "Clientes", icono: "👥" },
-  { href: "/jefe/crm", texto: "CRM", icono: "🤝" },
   { href: "/jefe/registro", texto: "Registro", icono: "📋" },
   { href: "/jefe/equipo", texto: "Equipo", icono: "👷" },
 ];
@@ -20,7 +19,7 @@ function useActivo() {
   return (href: string) =>
     href === "/jefe"
       ? ruta === "/jefe" || ruta.startsWith("/jefe/visitas")
-      : ruta.startsWith(href) || (href === "/jefe/equipo" && ruta.startsWith("/jefe/conector"));
+      : ruta.startsWith(href);
 }
 
 /** Móvil y tableta: barra inferior, pensada para el pulgar. */
@@ -63,9 +62,6 @@ export function MenuLateralJefe() {
         </Link>
       ))}
       <hr className="my-3 border-slate-200" />
-      <Link href="/jefe/conector" className="flex items-center gap-3 rounded-xl px-4 py-2 text-sm text-slate-600 hover:bg-slate-200">
-        <span aria-hidden>🤖</span> Asistente de IA
-      </Link>
       <Link href="/programa/hoy" className="flex items-center gap-3 rounded-xl px-4 py-2 text-sm text-slate-600 hover:bg-slate-200">
         <span aria-hidden>📱</span> App del técnico
       </Link>
