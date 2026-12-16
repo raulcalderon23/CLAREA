@@ -2,11 +2,19 @@
 
 import { useActionState, useState } from "react";
 import { aNumero } from "@/lib/calidad-agua";
-import { euros, IVA_POR_DEFECTO, MAX_LINEAS, totales } from "@/lib/trabajos";
+import {
+  euros,
+  IVA_POR_DEFECTO,
+  lineasPorMedida,
+  MAX_LINEAS,
+  totales,
+  type PiscinaOpcion,
+  type TarifasJardin,
+} from "@/lib/trabajos";
 
 type Accion = (estado: { error?: string } | undefined, form: FormData) => Promise<{ error?: string } | undefined>;
 
-export type PiscinaOpcion = { id: string; nombre: string; cliente: string };
+export type { PiscinaOpcion };
 
 export type ValoresTrabajo = {
   piscinaId?: string | null;
@@ -27,11 +35,14 @@ const filaVacia = (clave: number): Fila => ({ clave, concepto: "", cantidad: "1"
 export function FormularioTrabajo({
   accion,
   piscinas,
+  tarifas = { cesped_m2: null, seto_m: null },
   valores = {},
   textoBoton,
 }: {
   accion: Accion;
   piscinas: PiscinaOpcion[];
+  /** Tarifas de jardinería de la empresa, para las líneas por m². */
+  tarifas?: TarifasJardin;
   valores?: ValoresTrabajo;
   textoBoton: string;
 }) {
@@ -42,6 +53,23 @@ export function FormularioTrabajo({
       ? valores.lineas.map((l, i) => ({ clave: i, concepto: l.concepto, cantidad: aTexto(l.cantidad), precio: aTexto(l.precio) }))
       : [filaVacia(0)]
   );
+
+  const [piscinaId, setPiscinaId] = useState(valores.piscinaId ?? "");
+  const sitio = piscinas.find((p) => p.id === piscinaId);
+  const porMedida = sitio ? lineasPorMedida(sitio, tarifas) : [];
+
+  function anadirPorMedida(l: (typeof porMedida)[number]) {
+    // Las líneas vacías se quitan (p. ej. la primera, sin rellenar).
+    setFilas((fs) => [
+      ...fs.filter((f) => f.concepto.trim() || f.precio.trim()),
+      {
+        clave: Math.max(0, ...fs.map((f) => f.clave)) + 1,
+        concepto: l.concepto,
+        cantidad: aTexto(l.cantidad),
+        precio: l.precio == null ? "" : aTexto(l.precio),
+      },
+    ]);
+  }
 
   const cambiar = (clave: number, campo: keyof Fila, valor: string) =>
     setFilas((fs) => fs.map((f) => (f.clave === clave ? { ...f, [campo]: valor } : f)));
@@ -57,12 +85,20 @@ export function FormularioTrabajo({
 
       <section className="tarjeta space-y-3">
         <div>
-          <label className="etiqueta" htmlFor="piscina_id">Cliente y piscina</label>
-          <select className="campo" id="piscina_id" name="piscina_id" required defaultValue={valores.piscinaId ?? ""}>
+          <label className="etiqueta" htmlFor="piscina_id">Cliente y sitio</label>
+          <select
+            className="campo"
+            id="piscina_id"
+            name="piscina_id"
+            required
+            value={piscinaId}
+            onChange={(e) => setPiscinaId(e.target.value)}
+          >
             <option value="" disabled>Elige…</option>
             {piscinas.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.cliente} · {p.nombre}
+                {p.cliente} · {p.tipo === "jardin" ? "🌿 " : ""}
+                {p.nombre}
               </option>
             ))}
           </select>
@@ -94,6 +130,27 @@ export function FormularioTrabajo({
 
       <section className="tarjeta space-y-3">
         <h2 className="text-lg font-semibold">💶 Presupuesto</h2>
+        {porMedida.length > 0 && (
+          <div className="space-y-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-950">
+            <p className="font-semibold">🌿 Por medida del jardín</p>
+            <div className="flex flex-wrap gap-2">
+              {porMedida.map((l) => (
+                <button
+                  key={l.etiqueta}
+                  type="button"
+                  className="rounded-full bg-white px-3 py-1 ring-1 ring-emerald-300"
+                  onClick={() => anadirPorMedida(l)}
+                >
+                  + {l.etiqueta}: {aTexto(l.cantidad)} {l.unidad}
+                  {l.precio != null ? ` × ${euros(l.precio)}` : ""}
+                </button>
+              ))}
+            </div>
+            {porMedida.some((l) => l.precio == null) && (
+              <p className="text-xs">Pon tus precios por m² y por metro en Ajustes para que salgan solos.</p>
+            )}
+          </div>
+        )}
         {filas.map((f) => (
           <div key={f.clave} className="flex flex-wrap gap-2 border-b border-slate-100 pb-3">
             <input

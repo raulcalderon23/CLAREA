@@ -3,7 +3,7 @@ import { Migas } from "@/components/migas";
 import { notFound } from "next/navigation";
 import { usuarioActual } from "@/lib/datos";
 import { formatear, horaCorta } from "@/lib/fechas";
-import { FRECUENCIAS, type Frecuencia } from "@/lib/planes";
+import { textoPlan, type Frecuencia } from "@/lib/planes";
 import { COLUMNAS_SITIO, SitioEnLista, type SitioResumen } from "@/components/descripcion-sitio";
 import { SITIOS } from "@/lib/servicios";
 
@@ -28,12 +28,12 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
   const { data: planes } = piscinas.length
     ? await supabase
         .from("planes_visita")
-        .select("id, piscina_id, frecuencia, hora, desde")
+        .select("*") // con * sigue funcionando sin la columna frecuencia_invierno (0014)
         .in("piscina_id", piscinas.map((p) => p.id))
         .eq("tecnico_id", perfil.id)
         .eq("activo", true)
         .order("creado_en")
-        .returns<{ id: string; piscina_id: string; frecuencia: Frecuencia; hora: string | null; desde: string }[]>()
+        .returns<{ id: string; piscina_id: string; frecuencia: Frecuencia; frecuencia_invierno?: string | null; hora: string | null; desde: string }[]>()
     : { data: [] };
   const nombrePiscina = (pid: string) => piscinas.find((p) => p.id === pid)?.nombre ?? "";
   const direccion = [cliente.direccion, cliente.municipio].filter(Boolean).join(", ");
@@ -90,7 +90,7 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
               <li key={plan.id} className="tarjeta flex items-center justify-between gap-3">
                 <div>
                   <p className="font-semibold">
-                    🔁 {FRECUENCIAS[plan.frecuencia]}
+                    🔁 {textoPlan(plan.frecuencia, plan.frecuencia_invierno)}
                     {plan.hora ? ` · ${horaCorta(plan.hora)}` : ""}
                   </p>
                   <p className="text-sm text-slate-600">

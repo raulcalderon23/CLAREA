@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Migas } from "@/components/migas";
 import { ResumenVisita, type MedicionResumen } from "@/components/resumen-visita";
 import { equipo, jefeActual } from "@/lib/datos";
+import { tratamientosDeVisita } from "@/lib/checklist-servidor";
 import { formatear, horaCorta } from "@/lib/fechas";
 import { trabajoDeVisita } from "@/lib/trabajos-servidor";
 import { ESTADOS, type EstadoVisita } from "@/lib/visitas";
@@ -64,6 +65,7 @@ export default async function VisitaJefe({ params }: PageProps<"/jefe/visitas/[i
     .map((f, i) => ({ id: f.id, url: firmadas?.[i]?.signedUrl ?? "" }))
     .filter((f) => f.url);
 
+  const tratamientos = visita.estado !== "pendiente" ? await tratamientosDeVisita(supabase, visita.id) : [];
   const c = visita.piscinas?.clientes;
   const direccion = visita.piscinas?.direccion || [c?.direccion, c?.municipio].filter(Boolean).join(", ");
   const estado = ESTADOS[visita.estado];
@@ -114,6 +116,7 @@ export default async function VisitaJefe({ params }: PageProps<"/jefe/visitas/[i
 
       {visita.estado !== "pendiente" && (
         <ResumenVisita
+          tratamientos={tratamientos}
           medicion={visita.mediciones[0] ?? null}
           tareas={visita.tareas ?? []}
           productos={visita.productos_aplicados}

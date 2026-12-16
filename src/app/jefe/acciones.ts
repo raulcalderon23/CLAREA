@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { hoyEnEspana, jefeActual } from "@/lib/datos";
 import { esFechaValida, esHoraValida } from "@/lib/fechas";
-import { esFrecuencia, generarVisitas } from "@/lib/planes";
+import { esFrecuencia, esFrecuenciaInvierno, generarVisitas } from "@/lib/planes";
 
 const textoO = (f: FormData, k: string) => {
   const v = String(f.get(k) ?? "").trim();
@@ -75,6 +75,8 @@ export async function programarVisitaEquipo(form: FormData) {
   const repetir = form.get("repetir");
 
   if (esFrecuencia(repetir)) {
+    // Solo se manda si cambia en invierno: así funciona aunque falte la migración 0014.
+    const invierno = form.get("frecuencia_invierno");
     const { error } = await supabase.from("planes_visita").insert({
       empresa_id: perfil.empresa_id,
       piscina_id: piscinaId,
@@ -82,6 +84,7 @@ export async function programarVisitaEquipo(form: FormData) {
       frecuencia: repetir,
       hora,
       desde: fecha,
+      ...(esFrecuenciaInvierno(invierno) && invierno !== repetir ? { frecuencia_invierno: invierno } : {}),
     });
     if (error) throw new Error("No se pudo guardar la visita fija: " + error.message);
     await generarVisitas(supabase, hoyEnEspana());
@@ -123,4 +126,19 @@ export async function quitarMiembro(form: FormData) {
   if (error) throw new Error("No se pudo quitar: " + error.message);
   refrescar();
   redirect("/jefe/equipo");
+}
+
+/** Nº de carné de aplicador de fitosanitarios de una persona del equipo. */
+export async function guardarCarne(form: FormData) {
+  const { supabase } = await jefeActual();
+  const id = String(form.get("id") ?? "");
+  const carne = String(form.get("carne_fito") ?? "").trim().slice(0, 40) || null;
+  if (!id) return;
+  const { error } = await supabase.from("perfiles").update({ carne_fito: carne }).eq("id", id);
+  if (error) {
+    throw new Error(
+      /carne_fito/.test(error.message) ? "Falta aplicar la migración 0014 en Supabase." : "No se pudo guardar: " + error.message,
+    );
+  }
+  revalidatePath("/jefe/equipo");
 }

@@ -5,6 +5,7 @@
 import { aNumero, type Parametro } from "@/lib/calidad-agua";
 import { obligatoriasPendientes, type TareaChecklist } from "@/lib/checklist";
 import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES } from "@/lib/piscinas";
+import { tratamientosDeFormulario, validarTratamientos, type TratamientoCierre } from "@/lib/fitosanitarios";
 
 export type CierreVisita = {
   id: string;
@@ -15,6 +16,11 @@ export type CierreVisita = {
   mediciones: Partial<Record<Parametro, string>>;
   transparencia_ok: boolean;
   productos: { producto: string; cantidad: string; unidad: string }[];
+  /**
+   * Tratamientos fitosanitarios (solo jardines). Opcional: lo que se guardó
+   * en el móvil antes de existir este campo no lo trae.
+   */
+  tratamientos?: TratamientoCierre[];
   /** Mandar el informe por email al cliente al guardar. */
   enviar_informe: boolean;
   /** Hora real del cierre (ISO), aunque se envíe horas después. */
@@ -42,6 +48,7 @@ export function cierreDesdeFormulario(form: FormData, estado: string): CierreVis
       .getAll("producto")
       .map((p, i) => ({ producto: String(p).trim(), cantidad: cantidades[i] ?? "", unidad: unidades[i] ?? "" }))
       .filter((p) => p.producto !== ""),
+    tratamientos: tratamientosDeFormulario(form),
     enviar_informe: estado !== "no_realizada" && form.has("enviar_informe"),
     fin: new Date().toISOString(),
   };
@@ -58,6 +65,8 @@ export function validarCierre(c: CierreVisita, checklist: TareaChecklist[] = [])
     if (faltan.length === 1) return `Falta la tarea obligatoria "${faltan[0].texto}".`;
     if (faltan.length > 1) return `Faltan tareas obligatorias: ${faltan.map((t) => t.texto).join(", ")}.`;
   }
+  const avisoFito = validarTratamientos(c.tratamientos);
+  if (avisoFito) return avisoFito;
   for (const [p, v] of Object.entries(c.mediciones)) {
     if (v && aNumero(v) === null) return `La medición "${p.replace("_", " ")}" no es un número. Revísala.`;
   }

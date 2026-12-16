@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Migas } from "@/components/migas";
 import type { Parametro } from "@/lib/calidad-agua";
 import { checklistEstandar } from "@/lib/checklist";
-import { leerSitio } from "@/lib/checklist-servidor";
+import { carneFito, leerSitio, tratamientosDeVisita } from "@/lib/checklist-servidor";
 import { SITIOS } from "@/lib/servicios";
 import { trabajoDeVisita } from "@/lib/trabajos-servidor";
 import { usuarioActual } from "@/lib/datos";
@@ -57,7 +57,7 @@ const hora = (iso: string) =>
 
 export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]">) {
   const { id } = await params;
-  const { supabase } = await usuarioActual();
+  const { supabase, perfil } = await usuarioActual();
   const { data: visita } = await supabase
     .from("visitas")
     .select(
@@ -79,12 +79,16 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
     .map((f, i) => ({ id: f.id, url: firmadas?.[i]?.signedUrl ?? "" }))
     .filter((f) => f.url);
 
-  const [{ tipo, checklist }, trabajo] = await Promise.all([
+  const [{ tipo, checklist, superficie }, trabajo] = await Promise.all([
     visita.piscinas
       ? leerSitio(supabase, visita.piscinas.id)
-      : Promise.resolve({ tipo: "piscina" as const, checklist: checklistEstandar() }),
+      : Promise.resolve({ tipo: "piscina" as const, checklist: checklistEstandar(), superficie: null }),
     trabajoDeVisita(supabase, visita.id),
   ]);
+  const [tratamientos, carne] =
+    tipo === "jardin"
+      ? await Promise.all([tratamientosDeVisita(supabase, visita.id), carneFito(supabase, perfil.id)])
+      : [[], null];
   const medicion = visita.mediciones[0] ?? null;
   const c = visita.piscinas?.clientes;
   const direccion = visita.piscinas?.direccion || [c?.direccion, c?.municipio].filter(Boolean).join(", ");
@@ -99,6 +103,18 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
     tareas: visita.tareas ?? [],
     checklist,
     tipo,
+    tratamientos: tratamientos.map((t) => ({
+      producto: t.producto,
+      num_registro: t.num_registro ?? "",
+      plaga: t.plaga ?? "",
+      dosis: t.dosis ?? "",
+      cantidad: t.cantidad == null ? "" : String(t.cantidad).replace(".", ","),
+      unidad: t.unidad ?? "l",
+      superficie_m2: t.superficie_m2 == null ? "" : String(t.superficie_m2).replace(".", ","),
+      plazo_reentrada_h: t.plazo_reentrada_h == null ? "" : String(t.plazo_reentrada_h),
+    })),
+    carneFito: carne,
+    superficie,
     medicion: medicion ?? {},
     productos: visita.productos_aplicados,
     fotos,
@@ -194,6 +210,7 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
             medicion={medicion}
             tareas={visita.tareas ?? []}
             productos={visita.productos_aplicados}
+            tratamientos={tratamientos}
             fotos={fotos}
           />
 

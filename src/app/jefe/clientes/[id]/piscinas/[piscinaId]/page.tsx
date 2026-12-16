@@ -51,9 +51,13 @@ export default async function EditarPiscina({ params }: PageProps<"/jefe/cliente
           { texto: piscina.nombre },
         ]}
       />
-      {tipo === "piscina" && (
+      {tipo === "piscina" ? (
         <Link href={`/jefe/clientes/${id}/piscinas/${piscinaId}/registro`} className="boton-secundario w-full">
           📋 Registro sanitario (mediciones)
+        </Link>
+      ) : (
+        <Link href={`/jefe/fitosanitarios?jardin=${piscinaId}`} className="boton-secundario w-full">
+          ☣️ Tratamientos fitosanitarios de este jardín
         </Link>
       )}
       {incidencias.length > 0 && (

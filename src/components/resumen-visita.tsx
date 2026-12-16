@@ -1,6 +1,7 @@
 import { evaluar, RANGOS, type Parametro } from "@/lib/calidad-agua";
 import { textoTarea } from "@/lib/checklist";
 import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES } from "@/lib/piscinas";
+import { cantidadTexto, type Tratamiento } from "@/lib/fitosanitarios";
 
 export type MedicionResumen = Partial<Record<Parametro, number | null>> & { transparencia_ok: boolean | null };
 
@@ -9,11 +10,13 @@ export function ResumenVisita({
   medicion,
   tareas,
   productos,
+  tratamientos = [],
   fotos,
 }: {
   medicion: MedicionResumen | null;
   tareas: string[];
   productos: { producto: string; cantidad: number | null; unidad: string | null }[];
+  tratamientos?: Tratamiento[];
   fotos: { id: string; url: string }[];
 }) {
   const visita = { tareas, productos_aplicados: productos };
@@ -64,6 +67,26 @@ export function ResumenVisita({
               {p.producto}
               {p.cantidad != null ? ` · ${Number(p.cantidad).toLocaleString("es-ES")} ${p.unidad ?? ""}` : ""}
             </p>
+          ))}
+        </section>
+      )}
+
+      {tratamientos.length > 0 && (
+        <section className="tarjeta space-y-2">
+          <h2 className="text-lg font-semibold">☣️ Tratamientos fitosanitarios</h2>
+          {tratamientos.map((t) => (
+            <div key={t.id} className="border-t border-slate-100 pt-2 text-sm">
+              <p className="font-semibold">
+                {t.producto}
+                {t.num_registro ? ` · nº ${t.num_registro}` : ""}
+              </p>
+              <p className="text-slate-600">
+                {[t.plaga, t.dosis, cantidadTexto(t), t.superficie_m2 ? `${Number(t.superficie_m2).toLocaleString("es-ES")} m²` : ""]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
+              {t.plazo_reentrada_h ? <p className="text-amber-800">No entrar en {t.plazo_reentrada_h} h</p> : null}
+            </div>
           ))}
         </section>
       )}

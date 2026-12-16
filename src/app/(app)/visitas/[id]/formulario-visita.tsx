@@ -9,6 +9,8 @@ import { comprimirFoto } from "@/lib/imagenes";
 import type { TareaChecklist } from "@/lib/checklist";
 import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES } from "@/lib/piscinas";
 import { SITIOS, type TipoSitio } from "@/lib/servicios";
+import type { TratamientoCierre } from "@/lib/fitosanitarios";
+import { CamposTratamientos } from "@/components/campos-tratamientos";
 import { cierreDesdeFormulario, validarCierre } from "@/lib/cierre-visita";
 import { esErrorDeRed, guardarVisitaEnCola } from "@/lib/cola-local";
 import { guardarCierre } from "./acciones";
@@ -26,6 +28,10 @@ export type DatosFormulario = {
   checklist: TareaChecklist[];
   /** Piscina (con lecturas del agua) o jardín (sin ellas). */
   tipo: TipoSitio;
+  /** Jardín: tratamientos fitosanitarios ya apuntados, carné del técnico y m². */
+  tratamientos: TratamientoCierre[];
+  carneFito: string | null;
+  superficie: number | null;
   medicion: Partial<Record<Parametro, number | null>> & { transparencia_ok?: boolean | null };
   productos: { producto: string; cantidad: number | null; unidad: string | null }[];
   fotos: FotoVista[];
@@ -329,6 +335,10 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
           + Añadir producto
         </button>
       </section>
+
+      {datos.tipo === "jardin" && (
+        <CamposTratamientos iniciales={datos.tratamientos} carne={datos.carneFito} superficie={datos.superficie} />
+      )}
 
       <section className="tarjeta space-y-1">
         <div className="mb-2 flex items-baseline justify-between">

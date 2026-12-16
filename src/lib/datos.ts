@@ -62,3 +62,21 @@ export async function serviciosEmpresa(supabase: Awaited<ReturnType<typeof usuar
   const servicios = leerServicios(error ? null : data?.servicios);
   return { servicios, tipos: tiposDeEmpresa(servicios), migrada: !error };
 }
+
+export type DatosJardineria = { tarifa_cesped_m2: number | null; tarifa_seto_m: number | null; ropo: string | null };
+
+/**
+ * Tarifas de jardinería (€/m² de césped y €/m de seto) y nº ROPO de la
+ * empresa. Con "*" no falla si aún no se ha aplicado la migración 0014.
+ */
+export async function datosJardineria(
+  supabase: Awaited<ReturnType<typeof usuarioActual>>["supabase"],
+): Promise<DatosJardineria> {
+  const { data } = await supabase.from("empresas").select("*").maybeSingle<Partial<DatosJardineria>>();
+  const num = (v: unknown) => (v == null || v === "" ? null : Number(v));
+  return {
+    tarifa_cesped_m2: num(data?.tarifa_cesped_m2),
+    tarifa_seto_m: num(data?.tarifa_seto_m),
+    ropo: data?.ropo ?? null,
+  };
+}

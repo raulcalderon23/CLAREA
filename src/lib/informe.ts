@@ -4,6 +4,8 @@ import { evaluar, RANGOS, type Parametro } from "@/lib/calidad-agua";
 import { formatear } from "@/lib/fechas";
 import { textoTarea } from "@/lib/checklist";
 import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES } from "@/lib/piscinas";
+import { cantidadTexto, type Tratamiento } from "@/lib/fitosanitarios";
+import { tratamientosDeVisita } from "@/lib/checklist-servidor";
 
 /**
  * Informe de visita por email al cliente (con Resend).
@@ -28,7 +30,7 @@ type DatosInforme = {
 const esc = (t: string) =>
   t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export function htmlInforme(d: DatosInforme, fotos: string[]) {
+export function htmlInforme(d: DatosInforme, fotos: string[], tratamientos: Tratamiento[] = []) {
   const cliente = d.piscinas?.clientes?.nombre ?? "";
   const empresa = d.empresas?.nombre ?? "Clarea";
   const dia = formatear(d.fecha, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -58,6 +60,15 @@ ${Number(m[p]).toLocaleString("es-ES")} ${RANGOS[p].unidad} ${ok ? "✓" : "⚠"
         `<li>${esc(p.producto)}${p.cantidad != null ? ` · ${Number(p.cantidad).toLocaleString("es-ES")} ${esc(p.unidad ?? "")}` : ""}</li>`
     )
     .join("");
+  // Al cliente le importa qué se echó y cuándo puede volver a pisar la zona.
+  const fito = tratamientos
+    .map(
+      (t) =>
+        `<li>${esc(t.producto)}${t.plaga ? ` (${esc(t.plaga)})` : ""}${cantidadTexto(t) ? ` · ${esc(cantidadTexto(t))}` : ""}${
+          t.plazo_reentrada_h ? `<br><strong style="color:#b45309">No entrar en la zona tratada hasta pasadas ${t.plazo_reentrada_h} h.</strong>` : ""
+        }</li>`,
+    )
+    .join("");
   const imagenes = fotos
     .map((u) => `<a href="${u}"><img src="${u}" width="180" style="border-radius:8px;margin:4px" alt="Foto"></a>`)
     .join("");
@@ -77,6 +88,7 @@ ${Number(m[p]).toLocaleString("es-ES")} ${RANGOS[p].unidad} ${ok ? "✓" : "⚠"
 ${seccion("💧 Calidad del agua", filas ? `<table style="width:100%;border-collapse:collapse;font-size:14px">${filas}</table><p style="font-size:12px;color:#64748b">✓ dentro de los valores del RD 742/2013 · ⚠ fuera de rango</p>` : "")}
 ${seccion("✅ Trabajos realizados", tareas ? `<ul style="font-size:14px;padding-left:20px">${tareas}</ul>` : "")}
 ${seccion("🧪 Productos aplicados", productos ? `<ul style="font-size:14px;padding-left:20px">${productos}</ul>` : "")}
+${seccion("⚠️ Tratamientos fitosanitarios", fito ? `<ul style="font-size:14px;padding-left:20px">${fito}</ul>` : "")}
 ${seccion("📷 Fotos", imagenes ? `<div>${imagenes}</div><p style="font-size:12px;color:#64748b">Las fotos se pueden ver durante 30 días.</p>` : "")}
 <p style="margin-top:28px;font-size:13px;color:#475569">¿Alguna duda? Contacta con ${esc(empresa)}${d.empresas?.telefono ? ` en el ${esc(d.empresas.telefono)}` : ""}${d.empresas?.email ? ` o en ${esc(d.empresas.email)}` : ""}.</p>
 </div>
@@ -119,7 +131,7 @@ export async function enviarInforme(
       to: [email],
       reply_to: d.empresas?.email ?? undefined,
       subject: `${d.piscinas?.servicio === "jardin" ? "Informe de jardinería" : "Informe de mantenimiento"} · ${d.piscinas?.clientes?.nombre ?? ""} · ${formatear(d.fecha, { day: "numeric", month: "short" })}`,
-      html: htmlInforme(d, fotos),
+      html: htmlInforme(d, fotos, d.piscinas?.servicio === "jardin" ? await tratamientosDeVisita(supabase, visitaId) : []),
     }),
   });
   if (!respuesta.ok) {

@@ -1,5 +1,5 @@
 import { Migas } from "@/components/migas";
-import { jefeActual } from "@/lib/datos";
+import { datosJardineria, jefeActual } from "@/lib/datos";
 import { TIPOS_INCIDENCIA, type TipoIncidencia } from "@/lib/incidencias";
 import { piscinasParaElegir } from "@/lib/trabajos-servidor";
 import { guardarTrabajo } from "../acciones";
@@ -11,7 +11,7 @@ export const metadata = { title: "Nuevo presupuesto" };
 export default async function NuevoTrabajo({ searchParams }: PageProps<"/jefe/trabajos/nuevo">) {
   const { piscina, incidencia } = await searchParams;
   const { supabase } = await jefeActual();
-  const piscinas = await piscinasParaElegir(supabase);
+  const [piscinas, jardineria] = await Promise.all([piscinasParaElegir(supabase), datosJardineria(supabase)]);
 
   const valores: ValoresTrabajo = { piscinaId: typeof piscina === "string" ? piscina : null };
   if (typeof incidencia === "string") {
@@ -35,11 +35,12 @@ export default async function NuevoTrabajo({ searchParams }: PageProps<"/jefe/tr
       <Migas items={[{ texto: "Trabajos", href: "/jefe/trabajos" }, { texto: "Nuevo" }]} />
       <h1 className="text-2xl font-bold">Nuevo presupuesto</h1>
       {piscinas.length === 0 ? (
-        <p className="tarjeta text-slate-600">Primero da de alta un cliente con su piscina.</p>
+        <p className="tarjeta text-slate-600">Primero da de alta un cliente con su piscina o jardín.</p>
       ) : (
         <FormularioTrabajo
           accion={guardarTrabajo.bind(null, null)}
           piscinas={piscinas}
+          tarifas={{ cesped_m2: jardineria.tarifa_cesped_m2, seto_m: jardineria.tarifa_seto_m }}
           valores={valores}
           textoBoton="Guardar presupuesto"
         />

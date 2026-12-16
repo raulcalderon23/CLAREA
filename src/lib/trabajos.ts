@@ -38,6 +38,47 @@ export const MAX_LINEAS = 50;
 
 export type Linea = { concepto: string; cantidad: number; precio: number };
 
+/** Piscina o jardín en el desplegable de un trabajo. */
+export type PiscinaOpcion = {
+  id: string;
+  nombre: string;
+  cliente: string;
+  tipo: "piscina" | "jardin";
+  superficie_m2: number | null;
+  setos_m: number | null;
+};
+
+/** Tarifas de la empresa para presupuestar jardines por medida (€ sin IVA). */
+export type TarifasJardin = { cesped_m2: number | null; seto_m: number | null };
+
+/**
+ * Líneas por medida de un jardín: m² de césped × €/m² y metros de seto × €/m.
+ * Solo las que tienen medida en la ficha; el precio queda vacío si no hay tarifa.
+ */
+export function lineasPorMedida(sitio: PiscinaOpcion, tarifas: TarifasJardin) {
+  const lineas: { etiqueta: string; unidad: string; concepto: string; cantidad: number; precio: number | null }[] = [];
+  if (sitio.tipo !== "jardin") return lineas;
+  if (sitio.superficie_m2) {
+    lineas.push({
+      etiqueta: "Césped",
+      unidad: "m²",
+      concepto: `Siega y mantenimiento de césped (${sitio.superficie_m2.toLocaleString("es-ES")} m², precio por m²)`,
+      cantidad: sitio.superficie_m2,
+      precio: tarifas.cesped_m2,
+    });
+  }
+  if (sitio.setos_m) {
+    lineas.push({
+      etiqueta: "Setos",
+      unidad: "m",
+      concepto: `Recorte de setos (${sitio.setos_m.toLocaleString("es-ES")} m, precio por metro)`,
+      cantidad: sitio.setos_m,
+      precio: tarifas.seto_m,
+    });
+  }
+  return lineas;
+}
+
 /** Base, IVA y total, redondeados a céntimos. */
 export function totales(lineas: Linea[], iva: number) {
   const centimos = (n: number) => Math.round(n * 100) / 100;

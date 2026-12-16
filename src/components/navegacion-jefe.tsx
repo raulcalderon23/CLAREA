@@ -15,6 +15,7 @@ const ENLACES = [
   { href: "/jefe/trabajos", texto: "Trabajos", icono: "🔧" },
   // El registro sanitario es solo de piscinas.
   { href: "/jefe/registro", texto: "Registro", icono: "📋", servicio: "piscinas" },
+  { href: "/jefe/fitosanitarios", texto: "Fitosanitarios", icono: "☣️", movil: false, servicio: "jardineria" },
   { href: "/jefe/equipo", texto: "Equipo", icono: "👷" },
   { href: "/jefe/ajustes", texto: "Ajustes", icono: "⚙️", movil: false },
 ];
