@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PrecargarRuta } from "@/components/precargar-ruta";
+import { SiguienteParada } from "@/components/siguiente-parada";
 import { TarjetaVisita } from "@/components/tarjeta-visita";
 import { hoyEnEspana, usuarioActual } from "@/lib/datos";
 import { generarVisitas } from "@/lib/planes";
@@ -31,6 +32,8 @@ export default async function Dia({ searchParams }: PageProps<"/programa/hoy">) 
   const ordenando = ordenar === "1" && (visitas?.length ?? 0) > 1;
   const enlaceDia = `/programa/hoy${esHoy ? "" : `?fecha=${fecha}`}`;
   const terminadas = visitas?.filter((v) => v.estado !== "pendiente").length ?? 0;
+  const total = visitas?.length ?? 0;
+  const siguiente = esHoy ? visitas?.find((v) => v.estado === "pendiente") : undefined;
 
   return (
     <>
@@ -43,13 +46,22 @@ export default async function Dia({ searchParams }: PageProps<"/programa/hoy">) 
             {esHoy ? "Hoy" : formatear(fecha, { weekday: "long" })}, {formatear(fecha, { day: "numeric", month: "long" })}
           </h1>
           <p className="text-sm text-slate-600">
-            {terminadas}/{visitas?.length ?? 0} visitas terminadas
+            {terminadas} de {total} paradas
           </p>
         </div>
         <Link href={`/programa/hoy?fecha=${sumarDias(fecha, 1)}`} className="boton-secundario px-3 py-2" aria-label="Día siguiente">
           ›
         </Link>
       </div>
+      {total > 0 && (
+        <div className="h-2 overflow-hidden rounded-full bg-slate-200" aria-label={`${terminadas} de ${total} paradas hechas`}>
+          <div className="h-full rounded-full bg-emerald-500" style={{ width: `${Math.round((terminadas / total) * 100)}%` }} />
+        </div>
+      )}
+      {esHoy && total > 0 && terminadas === total && (
+        <p className="tarjeta bg-emerald-50 text-center font-semibold text-emerald-800">🎉 Ruta terminada</p>
+      )}
+      {siguiente && !ordenando && <SiguienteParada visita={siguiente} numero={visitas!.indexOf(siguiente) + 1} />}
       {!esHoy && (
         <Link href="/programa/hoy" className="block text-center text-sm text-marca underline">
           Volver a hoy
@@ -136,11 +148,13 @@ export default async function Dia({ searchParams }: PageProps<"/programa/hoy">) 
         </>
       ) : (
         <ol className="space-y-3">
-          {visitas?.map((v, i) => (
-            <li key={v.id}>
-              <TarjetaVisita visita={v} numero={i + 1} />
-            </li>
-          ))}
+          {visitas?.map((v, i) =>
+            v.id === siguiente?.id ? null : (
+              <li key={v.id}>
+                <TarjetaVisita visita={v} numero={i + 1} />
+              </li>
+            ),
+          )}
         </ol>
       )}
     </>

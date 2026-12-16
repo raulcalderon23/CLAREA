@@ -177,7 +177,7 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
       <input type="hidden" name="id" value={datos.id} />
 
       <section className="tarjeta space-y-3">
-        <h2 className="text-lg font-semibold">💧 Agua</h2>
+        <h2 className="text-lg font-semibold">💧 Lecturas</h2>
         {datos.ia && (
           <>
             <input
@@ -268,27 +268,8 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
         )}
       </section>
 
-      <section className="tarjeta space-y-1">
-        <h2 className="mb-2 text-lg font-semibold">✅ Tareas</h2>
-        {datos.checklist.map((t) => (
-          <label key={t.id} className="flex items-center gap-3 py-2">
-            <input
-              type="checkbox"
-              name="tareas"
-              value={t.id}
-              defaultChecked={datos.tareas.includes(t.id)}
-              className="h-6 w-6 shrink-0 accent-marca"
-            />
-            <span>
-              {t.texto}
-              {t.obligatoria && <span className="ml-2 text-xs font-semibold text-amber-700">obligatoria</span>}
-            </span>
-          </label>
-        ))}
-      </section>
-
       <section className="tarjeta space-y-3">
-        <h2 className="text-lg font-semibold">🧪 Productos echados</h2>
+        <h2 className="text-lg font-semibold">🧪 Dosis (productos echados)</h2>
         <datalist id="productos-frecuentes">
           {PRODUCTOS_FRECUENTES.map((p) => (
             <option key={p} value={p} />
@@ -341,6 +322,33 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
         </button>
       </section>
 
+      <section className="tarjeta space-y-1">
+        <div className="mb-2 flex items-baseline justify-between">
+          <h2 className="text-lg font-semibold">✅ Checklist</h2>
+          {datos.checklist.some((t) => t.obligatoria) && <p className="text-xs text-slate-500">★ obligatoria</p>}
+        </div>
+        {datos.checklist.map((t) => (
+          <label
+            key={t.id}
+            className="-mx-2 flex items-center gap-3 rounded-lg px-2 py-3 has-checked:bg-emerald-50 has-checked:text-slate-500"
+          >
+            <input
+              type="checkbox"
+              name="tareas"
+              value={t.id}
+              defaultChecked={datos.tareas.includes(t.id)}
+              className="h-7 w-7 shrink-0 accent-emerald-600"
+            />
+            <span className="flex-1">{t.texto}</span>
+            {t.obligatoria && (
+              <span className="text-lg text-amber-500" aria-label="Obligatoria" title="Obligatoria">
+                ★
+              </span>
+            )}
+          </label>
+        ))}
+      </section>
+
       <section className="tarjeta space-y-3">
         <h2 className="text-lg font-semibold">📷 Fotos</h2>
         <SubirFotos empresaId={datos.empresaId} visitaId={datos.id} iniciales={datos.fotos} />
@@ -379,7 +387,7 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
           className="boton w-full bg-emerald-600 py-4 text-lg active:bg-emerald-700"
           disabled={enviando}
         >
-          {enviando ? "Guardando…" : "✓ Hecha"}
+          {enviando ? "Guardando…" : "✓ Finalizar visita"}
         </button>
         <button
           type="button"

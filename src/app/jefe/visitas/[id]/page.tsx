@@ -72,7 +72,7 @@ export default async function VisitaJefe({ params }: PageProps<"/jefe/visitas/[i
     <>
       <Migas
         items={[
-          { texto: "Panel", href: `/jefe?fecha=${visita.fecha}` },
+          { texto: "Inicio", href: `/jefe?fecha=${visita.fecha}` },
           { texto: c?.nombre ?? "Visita" },
         ]}
       />
