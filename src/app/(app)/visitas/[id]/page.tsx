@@ -15,6 +15,8 @@ import { reabrirVisita, reenviarInforme } from "./acciones";
 import { EstadoLocalVisita } from "@/components/estado-local-visita";
 import { FormularioVisita, type DatosFormulario } from "./formulario-visita";
 import { ResumenVisita } from "@/components/resumen-visita";
+import { HistorialPiscina } from "@/components/historial-piscina";
+import { enlaceComoLlegar } from "@/components/siguiente-parada";
 import { IncidenciasPiscina } from "@/components/incidencias-piscina";
 
 export const metadata = { title: "Visita" };
@@ -122,21 +124,21 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
         <p className="text-sm text-slate-500">👷 {visita.tecnico?.nombre ?? "Sin asignar"}</p>
       </div>
 
-      <div className="tarjeta space-y-1 text-sm">
-        {direccion && (
-          <p>
-            📍{" "}
-            <a className="text-marca underline" href={`https://maps.google.com/?q=${encodeURIComponent(direccion)}`}>
-              {direccion}
+      <div className="tarjeta space-y-3 text-sm">
+        {direccion && <p className="text-slate-700">📍 {direccion}</p>}
+        <div className="grid grid-cols-2 gap-2">
+          {direccion && (
+            <a className="boton-secundario py-2" href={enlaceComoLlegar(direccion)} target="_blank" rel="noreferrer">
+              🧭 Cómo llegar
             </a>
-          </p>
-        )}
-        {c?.telefono && (
-          <p>
-            📞 <a className="text-marca underline" href={`tel:${c.telefono}`}>{c.telefono}</a>
-          </p>
-        )}
-        {c?.notas && <p className="pt-1 text-slate-600">{c.notas}</p>}
+          )}
+          {c?.telefono && (
+            <a className="boton-secundario py-2" href={`tel:${c.telefono}`}>
+              📞 Llamar
+            </a>
+          )}
+        </div>
+        {c?.notas && <p className="rounded-lg bg-amber-50 px-3 py-2 text-amber-900">📌 {c.notas}</p>}
         {visita.piscinas?.id && (
           <div className="pt-2">
             <BotonUbicacionPiscina piscinaId={visita.piscinas.id} />
@@ -153,6 +155,10 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
       )}
 
       <EstadoLocalVisita id={visita.id} />
+
+      {visita.piscinas?.id && (
+        <HistorialPiscina supabase={supabase} piscinaId={visita.piscinas.id} sinVisita={visita.id} />
+      )}
 
       {visita.piscinas?.id && (
         <IncidenciasPiscina

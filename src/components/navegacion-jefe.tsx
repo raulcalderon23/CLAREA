@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 // App de gestión: separada de la del técnico (otra barra, otro color).
-// En el móvil no caben todas: las que llevan movil: false se abren desde el Panel.
+// En el móvil no caben todas: las que llevan movil: false se abren desde Inicio.
 const ENLACES = [
-  { href: "/jefe", texto: "Panel", icono: "📊" },
+  { href: "/jefe", texto: "Inicio", icono: "🏠" },
   { href: "/jefe/incidencias", texto: "Incidencias", icono: "⚠️", movil: false },
   { href: "/jefe/material", texto: "Material", icono: "📦", movil: false },
   { href: "/jefe/asignar", texto: "Asignar", icono: "🗂️" },
