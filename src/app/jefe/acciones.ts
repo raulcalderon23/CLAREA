@@ -142,3 +142,23 @@ export async function guardarCarne(form: FormData) {
   }
   revalidatePath("/jefe/equipo");
 }
+
+/**
+ * Lluvia (como el "rain delay" de los programas de jardinería): pasa las
+ * visitas pendientes de un día a otro, solo jardines o todas.
+ */
+export async function aplazarVisitas(form: FormData) {
+  const { supabase } = await jefeActual();
+  const dia = textoO(form, "dia");
+  const aDia = textoO(form, "a_dia");
+  if (!esFechaValida(dia) || !esFechaValida(aDia) || dia === aDia) throw new Error("Elige dos días distintos.");
+  const servicio = form.get("servicio") === "jardin" ? "jardin" : form.get("servicio") === "piscina" ? "piscina" : null;
+  const { data, error } = await supabase.rpc("aplazar_visitas", { dia, a_dia: aDia, servicio_sitio: servicio });
+  if (error) {
+    throw new Error(
+      /aplazar_visitas/.test(error.message) ? "Falta aplicar la migración 0015 en Supabase." : "No se pudo mover: " + error.message,
+    );
+  }
+  refrescar();
+  redirect(`/jefe/asignar?desde=${aDia}&aplazadas=${Number(data) || 0}&de=${dia}`);
+}

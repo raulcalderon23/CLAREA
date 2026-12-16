@@ -17,7 +17,7 @@ export function ResumenVisita({
   tareas: string[];
   productos: { producto: string; cantidad: number | null; unidad: string | null }[];
   tratamientos?: Tratamiento[];
-  fotos: { id: string; url: string }[];
+  fotos: { id: string; url: string; momento?: "antes" | "despues" | null }[];
 }) {
   const visita = { tareas, productos_aplicados: productos };
   return (
@@ -94,16 +94,37 @@ export function ResumenVisita({
       {fotos.length > 0 && (
         <section className="tarjeta space-y-2">
           <h2 className="text-lg font-semibold">📷 Fotos</h2>
-          <div className="grid grid-cols-3 gap-2">
-            {fotos.map((f) => (
-              <a key={f.id} href={f.url} target="_blank" rel="noreferrer">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={f.url} alt="Foto de la visita" className="aspect-square w-full rounded-lg object-cover" />
-              </a>
-            ))}
-          </div>
+          {fotos.some((f) => f.momento)
+            ? (
+                [
+                  ["Antes", fotos.filter((f) => f.momento === "antes")],
+                  ["Después", fotos.filter((f) => f.momento === "despues")],
+                  ["Otras", fotos.filter((f) => !f.momento)],
+                ] as const
+              )
+                .filter(([, lista]) => lista.length > 0)
+                .map(([titulo, lista]) => (
+                  <div key={titulo} className="space-y-1">
+                    <p className="text-sm font-semibold text-slate-600">{titulo}</p>
+                    <Cuadricula fotos={lista} />
+                  </div>
+                ))
+            : <Cuadricula fotos={fotos} />}
         </section>
       )}
     </>
+  );
+}
+
+function Cuadricula({ fotos }: { fotos: readonly { id: string; url: string }[] }) {
+  return (
+    <div className="grid grid-cols-3 gap-2">
+      {fotos.map((f) => (
+        <a key={f.id} href={f.url} target="_blank" rel="noreferrer">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={f.url} alt="Foto de la visita" className="aspect-square w-full rounded-lg object-cover" />
+        </a>
+      ))}
+    </div>
   );
 }

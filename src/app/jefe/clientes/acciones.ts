@@ -40,6 +40,7 @@ const datosPiscina = (form: FormData, completo = false) => {
     : {};
   if (tipo === "jardin") {
     const riego = texto(form, "riego");
+    const minutos = aNumero(texto(form, "minutos_previstos"));
     return {
       servicio: "jardin",
       nombre: texto(form, "piscina_nombre") ?? "Jardín",
@@ -47,6 +48,9 @@ const datosPiscina = (form: FormData, completo = false) => {
       setos_m: aNumero(texto(form, "setos_m")),
       riego: riego && riego in RIEGOS ? riego : null,
       ...extra,
+      ...(completo
+        ? { minutos_previstos: minutos && minutos >= 5 && minutos <= 600 ? Math.round(minutos) : null }
+        : {}),
     };
   }
   const base = {
@@ -61,7 +65,7 @@ const datosPiscina = (form: FormData, completo = false) => {
 
 /** Mensaje claro si se intenta guardar un jardín sin la migración 0013. */
 const errorSitio = (mensaje: string) =>
-  /servicio|superficie_m2|setos_m|riego/.test(mensaje) ? "Falta aplicar la migración 0013 en Supabase." : mensaje;
+  /servicio|superficie_m2|setos_m|riego|minutos_previstos/.test(mensaje) ? "Faltan migraciones de jardinería (0013 a 0015) en Supabase." : mensaje;
 
 /** Crea un cliente y, a la vez, su primera piscina. */
 export async function crearCliente(_: Resultado, form: FormData): Promise<Resultado> {

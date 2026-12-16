@@ -5,6 +5,7 @@ export type ValoresJardin = {
   superficie_m2?: number | null;
   setos_m?: number | null;
   riego?: string | null;
+  minutos_previstos?: number | null;
   direccion?: string | null;
   notas?: string | null;
 };
@@ -53,6 +54,18 @@ export function CamposJardin({ valores = {}, completo = false }: { valores?: Val
       </div>
       {completo && (
         <>
+          <div>
+            <label className="etiqueta" htmlFor="minutos_previstos">Tiempo previsto por visita (minutos)</label>
+            <input
+              className="campo"
+              id="minutos_previstos"
+              name="minutos_previstos"
+              inputMode="numeric"
+              placeholder="60"
+              defaultValue={valores.minutos_previstos ?? ""}
+            />
+            <p className="mt-1 text-xs text-slate-500">Para comparar con lo que tarda de verdad el técnico.</p>
+          </div>
           <div>
             <label className="etiqueta" htmlFor="piscina_direccion">Dirección (si no es la del cliente)</label>
             <input className="campo" id="piscina_direccion" name="piscina_direccion" defaultValue={valores.direccion ?? ""} />

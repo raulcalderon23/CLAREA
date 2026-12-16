@@ -25,6 +25,8 @@ export type CierreVisita = {
   enviar_informe: boolean;
   /** Hora real del cierre (ISO), aunque se envíe horas después. */
   fin: string;
+  /** Hora a la que se pulsó "Empezar" (ISO). Opcional: no siempre se pulsa. */
+  inicio?: string | null;
 };
 
 export const PARAMETROS_VISITA: Parametro[] = [...MEDICIONES_PRINCIPALES, ...MEDICIONES_EXTRA];
@@ -51,6 +53,7 @@ export function cierreDesdeFormulario(form: FormData, estado: string): CierreVis
     tratamientos: tratamientosDeFormulario(form),
     enviar_informe: estado !== "no_realizada" && form.has("enviar_informe"),
     fin: new Date().toISOString(),
+    inicio: /^\d{4}-\d{2}-\d{2}T/.test(String(form.get("inicio") ?? "")) ? String(form.get("inicio")) : null,
   };
 }
 

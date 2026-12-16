@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { HorarioSemanal } from "@/components/horario-semanal";
 import { SelectorTecnico } from "@/components/selector-tecnico";
-import { equipo, hoyEnEspana, jefeActual } from "@/lib/datos";
-import { esFechaValida, formatear, horaCorta, lunesDe, sumarDias } from "@/lib/fechas";
+import { equipo, hoyEnEspana, jefeActual, serviciosEmpresa } from "@/lib/datos";
+import { esFechaValida, formatear, horaCorta, lunesDe, siguienteLaborable, sumarDias } from "@/lib/fechas";
 import { FRECUENCIAS, generarVisitas, type Frecuencia } from "@/lib/planes";
 import { COLUMNAS_VISITA_LISTA, ESTADOS, type VisitaLista } from "@/lib/visitas";
 import { quitarPlan } from "@/app/(app)/clientes/acciones";
-import { asignarPlan, asignarVisita, programarVisitaEquipo } from "../acciones";
+import { aplazarVisitas, asignarPlan, asignarVisita, programarVisitaEquipo } from "../acciones";
 import { repartirAutomatico } from "../reparto";
 import { BotonRepartir } from "./boton-repartir";
 
@@ -25,8 +25,9 @@ type PiscinaOpcion = { id: string; nombre: string; clientes: { nombre: string } 
 
 /** Repartir el trabajo: quién hace cada visita de la semana y las visitas fijas. */
 export default async function Asignar({ searchParams }: PageProps<"/jefe/asignar">) {
-  const { desde, repartidas, fijas, sinsitio } = await searchParams;
+  const { desde, repartidas, fijas, sinsitio, aplazadas, de } = await searchParams;
   const { supabase } = await jefeActual();
+  const { servicios } = await serviciosEmpresa(supabase);
   const hoy = hoyEnEspana();
   await generarVisitas(supabase, hoy);
   const lunes = lunesDe(typeof desde === "string" && esFechaValida(desde) ? desde : hoy);
@@ -66,8 +67,50 @@ export default async function Asignar({ searchParams }: PageProps<"/jefe/asignar
     .map((p) => ({ id: p.id, texto: `${p.clientes?.nombre ?? "?"} · ${p.nombre}` }))
     .sort((a, b) => a.texto.localeCompare(b.texto, "es"));
 
+  const movidas = typeof aplazadas === "string" && /^\d+$/.test(aplazadas) ? Number(aplazadas) : null;
+
   return (
     <>
+      {movidas !== null && (
+        <p className="tarjeta bg-sky-50 text-sm text-sky-900 ring-sky-300">
+          🌧️ {movidas === 1 ? "1 visita movida" : `${movidas} visitas movidas`}
+          {typeof de === "string" && esFechaValida(de) ? ` del ${formatear(de, { weekday: "long", day: "numeric" })}` : ""}
+          {typeof desde === "string" && esFechaValida(desde) ? ` al ${formatear(desde, { weekday: "long", day: "numeric" })}` : ""}.
+          Avisa a los clientes si hace falta.
+        </p>
+      )}
+      <details className="tarjeta">
+        <summary className="cursor-pointer text-lg font-semibold">🌧️ Lluvia: mover un día</summary>
+        <form action={aplazarVisitas} className="mt-3 space-y-3">
+          <p className="text-sm text-slate-600">
+            Pasa las visitas pendientes de un día a otro, de golpe. Las hechas no se tocan y las visitas fijas siguen igual.
+          </p>
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="etiqueta" htmlFor="lluvia_dia">Las de</label>
+              <input className="campo" id="lluvia_dia" name="dia" type="date" defaultValue={hoy} required />
+            </div>
+            <div>
+              <label className="etiqueta" htmlFor="lluvia_a_dia">Pasan al</label>
+              <input className="campo" id="lluvia_a_dia" name="a_dia" type="date" defaultValue={siguienteLaborable(hoy)} required />
+            </div>
+          </div>
+          {servicios.length > 1 ? (
+            <div>
+              <label className="etiqueta" htmlFor="lluvia_servicio">Qué visitas</label>
+              <select className="campo" id="lluvia_servicio" name="servicio" defaultValue="jardin">
+                <option value="jardin">🌿 Solo jardines</option>
+                <option value="piscina">💧 Solo piscinas</option>
+                <option value="">Todas</option>
+              </select>
+            </div>
+          ) : (
+            <input type="hidden" name="servicio" value="" />
+          )}
+          <button className="boton w-full bg-slate-900">Mover visitas</button>
+        </form>
+      </details>
+
       <details className="tarjeta" open={lista.length === 0}>
         <summary className="cursor-pointer text-lg font-semibold">➕ Programar visita</summary>
         {opcionesPiscina.length === 0 ? (

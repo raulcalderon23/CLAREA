@@ -4,7 +4,7 @@ import { Migas } from "@/components/migas";
 import { ResumenVisita, type MedicionResumen } from "@/components/resumen-visita";
 import { equipo, jefeActual } from "@/lib/datos";
 import { tratamientosDeVisita } from "@/lib/checklist-servidor";
-import { formatear, horaCorta } from "@/lib/fechas";
+import { duracionTexto, formatear, horaCorta, minutosEntre } from "@/lib/fechas";
 import { trabajoDeVisita } from "@/lib/trabajos-servidor";
 import { ESTADOS, type EstadoVisita } from "@/lib/visitas";
 import { asignarVisita } from "../../acciones";
@@ -17,6 +17,7 @@ type Visita = {
   hora: string | null;
   estado: EstadoVisita;
   notas: string | null;
+  inicio: string | null;
   fin: string | null;
   tareas: string[];
   informe_enviado_en: string | null;
@@ -27,11 +28,12 @@ type Visita = {
     cliente_id: string;
     nombre: string;
     direccion: string | null;
+    minutos_previstos: number | null;
     clientes: { nombre: string; email: string | null; direccion: string | null; municipio: string | null; telefono: string | null } | null;
   } | null;
   mediciones: MedicionResumen[];
   productos_aplicados: { producto: string; cantidad: number | null; unidad: string | null }[];
-  fotos_visita: { id: string; ruta: string; creado_en: string }[];
+  fotos_visita: { id: string; ruta: string; creado_en: string; momento?: "antes" | "despues" | null }[];
 };
 
 const horaDe = (iso: string) =>
@@ -45,10 +47,10 @@ export default async function VisitaJefe({ params }: PageProps<"/jefe/visitas/[i
     supabase
       .from("visitas")
       .select(
-        `id, fecha, hora, estado, notas, fin, tareas, informe_enviado_en, tecnico_id,
+        `id, fecha, hora, estado, notas, inicio, fin, tareas, informe_enviado_en, tecnico_id,
          tecnico:perfiles(nombre),
-         piscinas(id, nombre, direccion, cliente_id, clientes(nombre, email, direccion, municipio, telefono)),
-         mediciones(*), productos_aplicados(producto, cantidad, unidad), fotos_visita(id, ruta, creado_en)`,
+         piscinas(id, nombre, direccion, minutos_previstos, cliente_id, clientes(nombre, email, direccion, municipio, telefono)),
+         mediciones(*), productos_aplicados(producto, cantidad, unidad), fotos_visita(*)`,
       )
       .eq("id", id)
       .maybeSingle<Visita>(),
@@ -62,7 +64,7 @@ export default async function VisitaJefe({ params }: PageProps<"/jefe/visitas/[i
     ? await supabase.storage.from("fotos").createSignedUrls(fotosOrdenadas.map((f) => f.ruta), 3600)
     : { data: [] };
   const fotos = fotosOrdenadas
-    .map((f, i) => ({ id: f.id, url: firmadas?.[i]?.signedUrl ?? "" }))
+    .map((f, i) => ({ id: f.id, url: firmadas?.[i]?.signedUrl ?? "", momento: f.momento ?? null }))
     .filter((f) => f.url);
 
   const tratamientos = visita.estado !== "pendiente" ? await tratamientosDeVisita(supabase, visita.id) : [];
@@ -102,6 +104,23 @@ export default async function VisitaJefe({ params }: PageProps<"/jefe/visitas/[i
           {visita.fin && <span className="ml-2 text-sm text-slate-500">a las {horaDe(visita.fin)}</span>}
           <span className="ml-2 text-sm text-slate-500">👷 {visita.tecnico?.nombre ?? "Sin asignar"}</span>
         </p>
+        {minutosEntre(visita.inicio, visita.fin) != null && (
+          <p className="text-sm">
+            ⏱️ Tiempo: <span className="font-semibold">{duracionTexto(minutosEntre(visita.inicio, visita.fin)!)}</span>
+            {visita.piscinas?.minutos_previstos ? (
+              <span
+                className={
+                  minutosEntre(visita.inicio, visita.fin)! > visita.piscinas.minutos_previstos * 1.2
+                    ? " text-red-700"
+                    : " text-slate-500"
+                }
+              >
+                {" "}
+                (previsto {duracionTexto(visita.piscinas.minutos_previstos)})
+              </span>
+            ) : null}
+          </p>
+        )}
         {visita.notas ? (
           <p className="rounded-lg bg-slate-50 px-3 py-2">📝 {visita.notas}</p>
         ) : (

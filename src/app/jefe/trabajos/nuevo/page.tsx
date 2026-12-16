@@ -24,7 +24,10 @@ export default async function NuevoTrabajo({ searchParams }: PageProps<"/jefe/tr
       Object.assign(valores, {
         piscinaId: i.piscina_id,
         incidenciaId: i.id,
-        titulo: `${TIPOS_INCIDENCIA[i.tipo]?.texto ?? "Reparación"}: ${i.descripcion}`.slice(0, 200),
+        titulo: (i.tipo === "mejora"
+          ? i.descripcion
+          : `${TIPOS_INCIDENCIA[i.tipo]?.texto ?? "Reparación"}: ${i.descripcion}`
+        ).slice(0, 200),
         descripcion: i.descripcion,
       });
     }

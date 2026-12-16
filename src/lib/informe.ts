@@ -24,13 +24,15 @@ type DatosInforme = {
   piscinas: { nombre: string; servicio?: string; clientes: { nombre: string; email: string | null } | null } | null;
   mediciones: (Partial<Record<Parametro, number | null>> & { transparencia_ok: boolean | null })[];
   productos_aplicados: { producto: string; cantidad: number | null; unidad: string | null }[];
-  fotos_visita: { ruta: string; creado_en: string }[];
+  fotos_visita: { ruta: string; creado_en: string; momento?: "antes" | "despues" | null }[];
 };
 
 const esc = (t: string) =>
   t.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
-export function htmlInforme(d: DatosInforme, fotos: string[], tratamientos: Tratamiento[] = []) {
+export type FotoInforme = { url: string; momento?: "antes" | "despues" | null };
+
+export function htmlInforme(d: DatosInforme, fotos: FotoInforme[], tratamientos: Tratamiento[] = []) {
   const cliente = d.piscinas?.clientes?.nombre ?? "";
   const empresa = d.empresas?.nombre ?? "Clarea";
   const dia = formatear(d.fecha, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
@@ -69,9 +71,18 @@ ${Number(m[p]).toLocaleString("es-ES")} ${RANGOS[p].unidad} ${ok ? "✓" : "⚠"
         }</li>`,
     )
     .join("");
-  const imagenes = fotos
-    .map((u) => `<a href="${u}"><img src="${u}" width="180" style="border-radius:8px;margin:4px" alt="Foto"></a>`)
-    .join("");
+  const img = (f: FotoInforme) =>
+    `<a href="${f.url}"><img src="${f.url}" width="180" style="border-radius:8px;margin:4px" alt="Foto"></a>`;
+  // Con fotos de antes y después (jardines), cada grupo con su título.
+  const grupo = (titulo: string, lista: FotoInforme[]) =>
+    lista.length ? `<p style="font-size:13px;font-weight:600;margin:8px 0 0">${titulo}</p><div>${lista.map(img).join("")}</div>` : "";
+  const imagenes = fotos.some((f) => f.momento)
+    ? grupo("Antes", fotos.filter((f) => f.momento === "antes")) +
+      grupo("Después", fotos.filter((f) => f.momento === "despues")) +
+      grupo("Otras", fotos.filter((f) => !f.momento))
+    : fotos.length
+      ? `<div>${fotos.map(img).join("")}</div>`
+      : "";
 
   const seccion = (titulo: string, cuerpo: string) =>
     cuerpo ? `<h2 style="font-size:16px;margin:24px 0 8px">${titulo}</h2>${cuerpo}` : "";
@@ -89,7 +100,7 @@ ${seccion("💧 Calidad del agua", filas ? `<table style="width:100%;border-coll
 ${seccion("✅ Trabajos realizados", tareas ? `<ul style="font-size:14px;padding-left:20px">${tareas}</ul>` : "")}
 ${seccion("🧪 Productos aplicados", productos ? `<ul style="font-size:14px;padding-left:20px">${productos}</ul>` : "")}
 ${seccion("⚠️ Tratamientos fitosanitarios", fito ? `<ul style="font-size:14px;padding-left:20px">${fito}</ul>` : "")}
-${seccion("📷 Fotos", imagenes ? `<div>${imagenes}</div><p style="font-size:12px;color:#64748b">Las fotos se pueden ver durante 30 días.</p>` : "")}
+${seccion("📷 Fotos", imagenes ? `${imagenes}<p style="font-size:12px;color:#64748b">Las fotos se pueden ver durante 30 días.</p>` : "")}
 <p style="margin-top:28px;font-size:13px;color:#475569">¿Alguna duda? Contacta con ${esc(empresa)}${d.empresas?.telefono ? ` en el ${esc(d.empresas.telefono)}` : ""}${d.empresas?.email ? ` o en ${esc(d.empresas.email)}` : ""}.</p>
 </div>
 <p style="text-align:center;font-size:11px;color:#94a3b8">Enviado con Clarea</p>
@@ -108,7 +119,7 @@ export async function enviarInforme(
     .select(
       `fecha, fin, tareas, tecnico:perfiles(nombre), empresas(nombre, email, telefono),
        piscinas(nombre, servicio, clientes(nombre, email)),
-       mediciones(*), productos_aplicados(producto, cantidad, unidad), fotos_visita(ruta, creado_en)`
+       mediciones(*), productos_aplicados(producto, cantidad, unidad), fotos_visita(*)`
     )
     .eq("id", visitaId)
     .single<DatosInforme>();
@@ -117,11 +128,14 @@ export async function enviarInforme(
   const email = d.piscinas?.clientes?.email;
   if (!email) return { omitido: "El cliente no tiene email." };
 
-  const rutas = [...d.fotos_visita].sort((a, b) => a.creado_en.localeCompare(b.creado_en)).map((f) => f.ruta);
+  const ordenadas = [...d.fotos_visita].sort((a, b) => a.creado_en.localeCompare(b.creado_en));
+  const rutas = ordenadas.map((f) => f.ruta);
   const { data: firmadas } = rutas.length
     ? await supabase.storage.from("fotos").createSignedUrls(rutas, 60 * 60 * 24 * 30)
     : { data: [] };
-  const fotos = (firmadas ?? []).map((f) => f.signedUrl).filter(Boolean) as string[];
+  const fotos: FotoInforme[] = (firmadas ?? [])
+    .map((f, i) => ({ url: f.signedUrl ?? "", momento: ordenadas[i]?.momento ?? null }))
+    .filter((f) => f.url);
 
   const respuesta = await fetch("https://api.resend.com/emails", {
     method: "POST",

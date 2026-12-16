@@ -19,7 +19,7 @@ export default async function EditarPiscina({ params }: PageProps<"/jefe/cliente
   const { supabase } = await jefeActual();
   const { data: piscina } = await supabase
     .from("piscinas")
-    .select("nombre, servicio, uso, desinfeccion, volumen_m3, superficie_m2, setos_m, riego, direccion, cubierta, notas, checklist, clientes(nombre)")
+    .select("nombre, servicio, uso, desinfeccion, volumen_m3, superficie_m2, setos_m, riego, minutos_previstos, direccion, cubierta, notas, checklist, clientes(nombre)")
     .eq("id", piscinaId)
     .eq("cliente_id", id)
     .maybeSingle<{
@@ -30,6 +30,7 @@ export default async function EditarPiscina({ params }: PageProps<"/jefe/cliente
       volumen_m3: number | null;
       superficie_m2: number | null;
       setos_m: number | null;
+      minutos_previstos: number | null;
       riego: string | null;
       checklist: unknown;
       direccion: string | null;

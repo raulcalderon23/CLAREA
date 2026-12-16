@@ -23,10 +23,10 @@ export type ValoresTrabajo = {
   descripcion?: string | null;
   iva?: number;
   validezDias?: number;
-  lineas?: { concepto: string; cantidad: number; precio: number }[];
+  lineas?: { concepto: string; cantidad: number; precio: number; opcional?: boolean }[];
 };
 
-type Fila = { clave: number; concepto: string; cantidad: string; precio: string };
+type Fila = { clave: number; concepto: string; cantidad: string; precio: string; opcional?: boolean };
 
 const aTexto = (n: number) => n.toLocaleString("es-ES", { maximumFractionDigits: 2, useGrouping: false });
 const filaVacia = (clave: number): Fila => ({ clave, concepto: "", cantidad: "1", precio: "" });
@@ -50,7 +50,13 @@ export function FormularioTrabajo({
   const [iva, setIva] = useState(String(valores.iva ?? IVA_POR_DEFECTO));
   const [filas, setFilas] = useState<Fila[]>(() =>
     valores.lineas?.length
-      ? valores.lineas.map((l, i) => ({ clave: i, concepto: l.concepto, cantidad: aTexto(l.cantidad), precio: aTexto(l.precio) }))
+      ? valores.lineas.map((l, i) => ({
+          clave: i,
+          concepto: l.concepto,
+          cantidad: aTexto(l.cantidad),
+          precio: aTexto(l.precio),
+          opcional: l.opcional,
+        }))
       : [filaVacia(0)]
   );
 
@@ -71,13 +77,13 @@ export function FormularioTrabajo({
     ]);
   }
 
-  const cambiar = (clave: number, campo: keyof Fila, valor: string) =>
+  const cambiar = (clave: number, campo: "concepto" | "cantidad" | "precio", valor: string) =>
     setFilas((fs) => fs.map((f) => (f.clave === clave ? { ...f, [campo]: valor } : f)));
 
   const lineas = filas
     .filter((f) => f.concepto.trim())
-    .map((f) => ({ concepto: f.concepto, cantidad: aNumero(f.cantidad) ?? 1, precio: aNumero(f.precio) ?? 0 }));
-  const { base, cuota, total } = totales(lineas, aNumero(iva) ?? 0);
+    .map((f) => ({ concepto: f.concepto, cantidad: aNumero(f.cantidad) ?? 1, precio: aNumero(f.precio) ?? 0, opcional: f.opcional }));
+  const { base, cuota, total, extras } = totales(lineas, aNumero(iva) ?? 0);
 
   return (
     <form action={enviar} className="space-y-4">
@@ -179,6 +185,18 @@ export function FormularioTrabajo({
               value={f.precio}
               onChange={(e) => cambiar(f.clave, "precio", e.target.value)}
             />
+            <input type="hidden" name="opcional" value={f.opcional ? "1" : ""} />
+            <label className="flex items-center gap-1 text-sm text-slate-600" title="Extra que el cliente puede añadir: no suma al total">
+              <input
+                type="checkbox"
+                checked={Boolean(f.opcional)}
+                onChange={(e) =>
+                  setFilas((fs) => fs.map((x) => (x.clave === f.clave ? { ...x, opcional: e.target.checked } : x)))
+                }
+                className="h-5 w-5 accent-slate-900"
+              />
+              Opcional
+            </label>
             <button
               type="button"
               aria-label="Quitar línea"
@@ -233,6 +251,12 @@ export function FormularioTrabajo({
             <dt>Total</dt>
             <dd>{euros(total)}</dd>
           </div>
+          {extras > 0 && (
+            <div className="flex justify-between text-slate-600">
+              <dt>Extras opcionales (sin IVA, no incluidos)</dt>
+              <dd>{euros(extras)}</dd>
+            </div>
+          )}
         </dl>
       </section>
 

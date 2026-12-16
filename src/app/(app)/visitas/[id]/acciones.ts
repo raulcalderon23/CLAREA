@@ -102,7 +102,7 @@ export async function guardarCierre(c: CierreVisita): Promise<{ ok?: true; error
 
   const { error } = await supabase
     .from("visitas")
-    .update({ estado: c.estado, notas: c.notas, tareas: c.tareas, fin: c.fin })
+    .update({ estado: c.estado, notas: c.notas, tareas: c.tareas, fin: c.fin, ...(c.inicio ? { inicio: c.inicio } : {}) })
     .eq("id", c.id);
   if (error) return { error: "No se pudo guardar: " + error.message };
 

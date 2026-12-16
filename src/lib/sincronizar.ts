@@ -29,7 +29,13 @@ async function enviarTodo() {
         if (e1 && !/exists|duplicate/i.test(e1.message)) throw e1;
         const { error: e2 } = await supabase
           .from("fotos_visita")
-          .insert({ id: el.id, empresa_id: el.empresaId, visita_id: el.visitaId, ruta });
+          .insert({
+            id: el.id,
+            empresa_id: el.empresaId,
+            visita_id: el.visitaId,
+            ruta,
+            ...(el.momento ? { momento: el.momento } : {}),
+          });
         if (e2 && e2.code !== "23505") throw e2;
       } else if (el.tipo === "incidencia") {
         const r = await enviarIncidencia(supabase, el.incidencia, el.foto);

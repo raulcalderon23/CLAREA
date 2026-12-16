@@ -18,11 +18,11 @@ const esc = (t: string) =>
 
 /** El presupuesto como email HTML (estilos en línea para que se vea en cualquier correo). */
 export function htmlPresupuesto(t: Trabajo, empresa: Empresa) {
-  const { base, cuota, total } = totales(t.trabajo_lineas, t.iva);
+  const { base, cuota, total, extras } = totales(t.trabajo_lineas, t.iva);
   const celda = "padding:8px;border-top:1px solid #e2e8f0";
   const filas = t.trabajo_lineas
     .map(
-      (l) => `<tr><td style="${celda}">${esc(l.concepto)}</td>
+      (l) => `<tr${l.opcional ? ' style="color:#64748b"' : ""}><td style="${celda}">${l.opcional ? "<strong>Opcional:</strong> " : ""}${esc(l.concepto)}</td>
 <td style="${celda};text-align:right">${l.cantidad.toLocaleString("es-ES")}</td>
 <td style="${celda};text-align:right">${euros(l.precio)}</td>
 <td style="${celda};text-align:right">${euros(l.cantidad * l.precio)}</td></tr>`
@@ -50,10 +50,11 @@ ${filas}
 <tr><td colspan="3" style="${celda};text-align:right">Base imponible</td><td style="${celda};text-align:right">${euros(base)}</td></tr>
 <tr><td colspan="3" style="padding:8px;text-align:right">IVA ${t.iva.toLocaleString("es-ES")} %</td><td style="padding:8px;text-align:right">${euros(cuota)}</td></tr>
 <tr><td colspan="3" style="padding:8px;text-align:right;font-weight:700">Total</td><td style="padding:8px;text-align:right;font-weight:700;font-size:16px">${euros(total)}</td></tr>
+${extras > 0 ? `<tr><td colspan="3" style="padding:8px;text-align:right;color:#64748b">Extras opcionales (sin IVA, no incluidos)</td><td style="padding:8px;text-align:right;color:#64748b">${euros(extras)}</td></tr>` : ""}
 </table>`
     : ""
 }
-<p style="margin-top:24px;font-size:14px">Para aceptarlo, responde a este email${empresa.telefono ? ` o llama al ${esc(empresa.telefono)}` : ""}.</p>
+<p style="margin-top:24px;font-size:14px">Para aceptarlo${extras > 0 ? " (dinos qué extras quieres)" : ""}, responde a este email${empresa.telefono ? ` o llama al ${esc(empresa.telefono)}` : ""}.</p>
 ${contacto ? `<p style="font-size:13px;color:#475569">${esc(empresa.nombre)} · ${contacto}</p>` : ""}
 </div>
 <p style="text-align:center;font-size:11px;color:#94a3b8">Enviado con Clarea</p>

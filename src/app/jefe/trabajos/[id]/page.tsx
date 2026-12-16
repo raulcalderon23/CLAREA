@@ -44,7 +44,7 @@ export default async function FichaTrabajo({ params }: PageProps<"/jefe/trabajos
   ]);
   if (!t) notFound();
 
-  const { base, cuota, total } = totales(t.trabajo_lineas, t.iva);
+  const { base, cuota, total, extras } = totales(t.trabajo_lineas, t.iva);
   const cliente = t.piscinas?.clientes;
   const estado = ESTADOS_TRABAJO[t.estado];
   const editable = t.estado === "borrador" || t.estado === "enviado";
@@ -110,8 +110,11 @@ export default async function FichaTrabajo({ params }: PageProps<"/jefe/trabajos
             </thead>
             <tbody>
               {t.trabajo_lineas.map((l) => (
-                <tr key={l.id} className="border-t border-slate-100">
-                  <td className="py-2 pr-2">{l.concepto}</td>
+                <tr key={l.id} className={`border-t border-slate-100 ${l.opcional ? "text-slate-500" : ""}`}>
+                  <td className="py-2 pr-2">
+                    {l.opcional && <span className="mr-1 rounded bg-slate-100 px-1 text-xs font-semibold">Opcional</span>}
+                    {l.concepto}
+                  </td>
                   <td className="py-2 text-right">{l.cantidad.toLocaleString("es-ES")}</td>
                   <td className="py-2 text-right">{euros(l.precio)}</td>
                   <td className="py-2 text-right">{euros(l.cantidad * l.precio)}</td>
@@ -131,6 +134,12 @@ export default async function FichaTrabajo({ params }: PageProps<"/jefe/trabajos
                 <td colSpan={3} className="py-1 text-right">Total</td>
                 <td className="py-1 text-right">{euros(total)}</td>
               </tr>
+              {extras > 0 && (
+                <tr className="text-slate-600">
+                  <td colSpan={3} className="py-1 text-right">Extras opcionales (sin IVA, no incluidos en el total)</td>
+                  <td className="py-1 text-right">{euros(extras)}</td>
+                </tr>
+              )}
             </tfoot>
           </table>
         ) : (

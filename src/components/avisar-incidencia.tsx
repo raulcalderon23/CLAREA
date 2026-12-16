@@ -109,13 +109,26 @@ export function AvisarIncidencia({
               : "✓ Aviso enviado a la oficina."}
           </p>
         )}
-        <button
-          type="button"
-          className="boton-secundario w-full text-amber-800 ring-amber-300"
-          onClick={() => setEstado({ fase: "abierto" })}
-        >
-          ⚠️ Avisar de un problema
-        </button>
+        <div className="grid grid-cols-2 gap-2">
+          <button
+            type="button"
+            className="boton-secundario w-full text-amber-800 ring-amber-300"
+            onClick={() => setEstado({ fase: "abierto" })}
+          >
+            ⚠️ Avisar de un problema
+          </button>
+          {/* Como en Jobber o Aspire: el técnico detecta trabajo que se le puede ofrecer al cliente. */}
+          <button
+            type="button"
+            className="boton-secundario w-full text-emerald-800 ring-emerald-300"
+            onClick={() => {
+              setTipo("mejora");
+              setEstado({ fase: "abierto" });
+            }}
+          >
+            💡 Proponer trabajo extra
+          </button>
+        </div>
       </div>
     );
   }
@@ -123,7 +136,7 @@ export function AvisarIncidencia({
   const enviando = estado.fase === "enviando";
   return (
     <section className="tarjeta space-y-3 ring-amber-300">
-      <h2 className="text-lg font-semibold">⚠️ Avisar a la oficina</h2>
+      <h2 className="text-lg font-semibold">{tipo === "mejora" ? "💡 Proponer trabajo extra" : "⚠️ Avisar a la oficina"}</h2>
 
       <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Tipo de problema">
         {(Object.keys(TIPOS_INCIDENCIA) as TipoIncidencia[]).map((t) => (

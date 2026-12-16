@@ -10,7 +10,17 @@ import type { NuevaIncidencia } from "@/lib/incidencias";
 
 export type ElementoCola =
   | { tipo: "visita"; cierre: CierreVisita; intentos: number; error?: string }
-  | { tipo: "foto"; id: string; empresaId: string; visitaId: string; blob: Blob; intentos: number; error?: string }
+  | {
+      tipo: "foto";
+      id: string;
+      empresaId: string;
+      visitaId: string;
+      blob: Blob;
+      /** Antes o después del trabajo (jardines). Las fotos viejas de la cola no lo traen. */
+      momento?: "antes" | "despues" | null;
+      intentos: number;
+      error?: string;
+    }
   | { tipo: "incidencia"; incidencia: NuevaIncidencia; foto: Blob | null; intentos: number; error?: string };
 
 const EVENTO = "clarea-cola";
@@ -24,7 +34,13 @@ export async function guardarVisitaEnCola(cierre: CierreVisita) {
   avisar();
 }
 
-export async function guardarFotoEnCola(foto: { id: string; empresaId: string; visitaId: string; blob: Blob }) {
+export async function guardarFotoEnCola(foto: {
+  id: string;
+  empresaId: string;
+  visitaId: string;
+  blob: Blob;
+  momento?: "antes" | "despues" | null;
+}) {
   await set(`foto:${foto.id}`, { tipo: "foto", ...foto, intentos: 0 } satisfies ElementoCola, db());
   avisar();
 }

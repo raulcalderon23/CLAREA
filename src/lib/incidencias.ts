@@ -9,6 +9,9 @@ export const TIPOS_INCIDENCIA = {
   acceso: { texto: "Sin acceso", icono: "🚪" },
   cliente: { texto: "Cliente", icono: "🙋" },
   material: { texto: "Falta material", icono: "📦" },
+  // Como en Jobber/Aspire: el técnico ve algo que se le puede vender al
+  // cliente (podar un árbol, resembrar…) y la oficina le hace un presupuesto.
+  mejora: { texto: "Trabajo extra", icono: "💡" },
   otro: { texto: "Otro", icono: "⚠️" },
 } as const;
 
