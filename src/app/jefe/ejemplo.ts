@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { hoyEnEspana, jefeActual } from "@/lib/datos";
+import { hoyEnEspana, jefeActual, serviciosEmpresa } from "@/lib/datos";
 import { generarVisitas } from "@/lib/planes";
 
 const MARCA = " (ejemplo)";
@@ -14,6 +14,7 @@ const CLIENTES = [
     direccion: "Calle Mayor 1",
     municipio: "Dénia",
     piscina: { nombre: "Piscina comunitaria", uso: "colectiva", desinfeccion: "cloro", volumen_m3: 180 },
+    jardin: { servicio: "jardin", nombre: "Zonas verdes", superficie_m2: 900, riego: "automatico" },
     frecuencia: "semanal",
     hora: "09:00",
   },
@@ -24,6 +25,7 @@ const CLIENTES = [
     direccion: "Avenida del Puerto 10",
     municipio: "Xàbia",
     piscina: { nombre: "Piscina exterior", uso: "colectiva", desinfeccion: "salino", volumen_m3: 250 },
+    jardin: { servicio: "jardin", nombre: "Jardín del hotel", superficie_m2: 1500, riego: "automatico" },
     frecuencia: "semanal",
     hora: "11:30",
   },
@@ -34,15 +36,18 @@ const CLIENTES = [
     direccion: "Partida Benimaquia 5",
     municipio: "Dénia",
     piscina: { nombre: "Piscina", uso: "privada", desinfeccion: "cloro", volumen_m3: 45 },
+    jardin: { servicio: "jardin", nombre: "Jardín", superficie_m2: 200, riego: "goteo" },
     frecuencia: "quincenal",
     hora: null,
   },
 ] as const;
 
-/** Crea 3 clientes de ejemplo con visitas fijas para el jefe, para ver la app con datos. */
+/** Crea 3 clientes de ejemplo (con piscina o jardín) con visitas fijas para el jefe, para ver la app con datos. */
 export async function cargarEjemplo() {
   const { supabase, perfil } = await jefeActual();
   const hoy = hoyEnEspana();
+  // Empresa solo de jardinería: los ejemplos llevan jardín en vez de piscina.
+  const conPiscinas = (await serviciosEmpresa(supabase)).servicios.includes("piscinas");
   for (const c of CLIENTES) {
     const { data: cliente, error } = await supabase
       .from("clientes")
@@ -60,7 +65,7 @@ export async function cargarEjemplo() {
     if (error || !cliente) throw new Error("No se pudo crear el ejemplo: " + error?.message);
     const { data: piscina, error: e2 } = await supabase
       .from("piscinas")
-      .insert({ empresa_id: perfil.empresa_id, cliente_id: cliente.id, ...c.piscina })
+      .insert({ empresa_id: perfil.empresa_id, cliente_id: cliente.id, ...(conPiscinas ? c.piscina : c.jardin) })
       .select("id")
       .single();
     if (e2 || !piscina) throw new Error("No se pudo crear el ejemplo: " + e2?.message);

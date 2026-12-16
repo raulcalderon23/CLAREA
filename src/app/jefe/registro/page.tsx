@@ -42,6 +42,7 @@ export default async function RegistroGlobal({ searchParams }: PageProps<"/jefe/
     .from("piscinas")
     .select("id, nombre, uso, desinfeccion, volumen_m3, direccion, cliente_id, clientes!inner(nombre, direccion, municipio, activo)")
     .eq("activa", true)
+    .eq("servicio", "piscina") // los jardines no llevan registro sanitario
     .eq("clientes.activo", true);
   if (soloColectivas) consulta = consulta.eq("uso", "colectiva");
   const [{ data: piscinas, error }, { data: mediciones }] = await Promise.all([

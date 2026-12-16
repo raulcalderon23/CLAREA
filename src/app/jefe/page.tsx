@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { BotonOrdenarRuta } from "@/components/boton-ordenar-ruta";
 import { PrimerosPasos } from "@/components/primeros-pasos";
-import { equipo, hoyEnEspana, jefeActual } from "@/lib/datos";
+import { equipo, hoyEnEspana, jefeActual, serviciosEmpresa } from "@/lib/datos";
 import { esFechaValida, formatear, horaCorta, sumarDias } from "@/lib/fechas";
 import { saludNegocio, tarjetasAtencion } from "@/lib/inicio-gestion";
 import { generarVisitas } from "@/lib/planes";
@@ -24,6 +24,7 @@ const saludo = () => {
 export default async function Inicio({ searchParams }: PageProps<"/jefe">) {
   const { fecha: pedida } = await searchParams;
   const { supabase, perfil } = await jefeActual();
+  const { servicios } = await serviciosEmpresa(supabase);
   const hoy = hoyEnEspana();
   await generarVisitas(supabase, hoy);
   const fecha = typeof pedida === "string" && esFechaValida(pedida) ? pedida : hoy;
@@ -101,6 +102,14 @@ export default async function Inicio({ searchParams }: PageProps<"/jefe">) {
           </Link>
           <Link href="/jefe/material" className="boton-secundario flex-1 py-2 text-slate-700 ring-slate-200">
             📦 Material
+          </Link>
+          {servicios.includes("jardineria") && (
+            <Link href="/jefe/fitosanitarios" className="boton-secundario flex-1 py-2 text-slate-700 ring-slate-200">
+              ☣️ Fito
+            </Link>
+          )}
+          <Link href="/jefe/ajustes" className="boton-secundario flex-1 py-2 text-slate-700 ring-slate-200">
+            ⚙️ Ajustes
           </Link>
         </div>
       </section>

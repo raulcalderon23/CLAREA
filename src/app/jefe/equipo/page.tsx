@@ -1,8 +1,8 @@
 import { headers } from "next/headers";
 import { CompartirInvitacion } from "@/components/compartir-invitacion";
-import { equipo, hoyEnEspana, jefeActual } from "@/lib/datos";
+import { equipo, hoyEnEspana, jefeActual, serviciosEmpresa } from "@/lib/datos";
 import { lunesDe, sumarDias } from "@/lib/fechas";
-import { borrarInvitacion, cambiarRol, invitar, quitarMiembro } from "../acciones";
+import { borrarInvitacion, cambiarRol, guardarCarne, invitar, quitarMiembro } from "../acciones";
 
 export const metadata = { title: "Equipo" };
 
@@ -14,7 +14,7 @@ export default async function Equipo() {
   const hoy = hoyEnEspana();
   const lunes = lunesDe(hoy);
 
-  const [personas, { data: invitaciones, error: errorInv }, { data: semana }] = await Promise.all([
+  const [personas, { data: invitaciones, error: errorInv }, { data: semana }, { servicios }, { data: carnes }] = await Promise.all([
     equipo(supabase),
     supabase
       .from("invitaciones")
@@ -29,7 +29,12 @@ export default async function Equipo() {
       .gte("fecha", lunes)
       .lte("fecha", sumarDias(lunes, 6))
       .returns<{ tecnico_id: string | null; estado: string }[]>(),
+    serviciosEmpresa(supabase),
+    // Con "*" no falla si aún no existe la columna carne_fito (migración 0014).
+    supabase.from("perfiles").select("*").returns<{ id: string; carne_fito?: string | null }[]>(),
   ]);
+  const jardineria = servicios.includes("jardineria");
+  const carneDe = (id: string) => carnes?.find((c) => c.id === id)?.carne_fito ?? "";
 
   const cabeceras = await headers();
   const origen = `${cabeceras.get("x-forwarded-proto") ?? "https"}://${cabeceras.get("host")}`;
@@ -60,6 +65,23 @@ export default async function Equipo() {
                   hechas
                 </p>
               </div>
+              {jardineria && (
+                <form action={guardarCarne} className="flex items-center gap-2 text-sm">
+                  <input type="hidden" name="id" value={p.id} />
+                  <label className="shrink-0 text-slate-600" htmlFor={`carne-${p.id}`}>
+                    Carné fitosanitario
+                  </label>
+                  <input
+                    className="campo min-w-0 flex-1 py-1"
+                    id={`carne-${p.id}`}
+                    name="carne_fito"
+                    maxLength={40}
+                    defaultValue={carneDe(p.id)}
+                    placeholder="Nº de carné"
+                  />
+                  <button className="boton-secundario px-3 py-1 text-sm">Guardar</button>
+                </form>
+              )}
               {p.id !== perfil.id && (
                 <details className="text-sm">
                   <summary className="cursor-pointer text-slate-500 underline">Gestionar</summary>

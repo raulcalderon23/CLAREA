@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { jefeActual } from "@/lib/datos";
+import { SITIOS, type TipoSitio } from "@/lib/servicios";
 
 export const metadata = { title: "Clientes" };
 
@@ -7,10 +8,10 @@ export default async function Clientes() {
   const { supabase } = await jefeActual();
   const { data: clientes, error } = await supabase
     .from("clientes")
-    .select("id, nombre, tipo, municipio, piscinas(count)")
+    .select("id, nombre, tipo, municipio, piscinas(servicio)")
     .eq("activo", true)
     .order("nombre")
-    .returns<{ id: string; nombre: string; tipo: string; municipio: string | null; piscinas: { count: number }[] }[]>();
+    .returns<{ id: string; nombre: string; tipo: string; municipio: string | null; piscinas: { servicio: TipoSitio }[] }[]>();
 
   return (
     <>
@@ -39,7 +40,11 @@ export default async function Clientes() {
                 </p>
               </div>
               <span className="text-sm text-slate-500">
-                {c.piscinas[0]?.count ?? 0} {c.piscinas[0]?.count === 1 ? "piscina" : "piscinas"}
+                {(["piscina", "jardin"] as const)
+                  .map((t) => [t, c.piscinas.filter((p) => p.servicio === t).length] as const)
+                  .filter(([, n]) => n > 0)
+                  .map(([t, n]) => `${SITIOS[t].icono} ${n}`)
+                  .join(" · ") || "—"}
               </span>
             </Link>
           </li>

@@ -92,7 +92,7 @@ export async function saludNegocio(supabase: SupabaseClient, hoy: string): Promi
       .returns<{ estado: string; piscinas: { cliente_id: string } | null }[]>(),
     supabase
       .from("trabajos")
-      .select("estado, iva, decidido_en, hecho_en, trabajo_lineas(cantidad, precio, orden, id, concepto)")
+      .select("estado, iva, decidido_en, hecho_en, trabajo_lineas(*)")
       .in("estado", ["aceptado", "hecho"])
       .or(`decidido_en.gte.${desdeIso},hecho_en.gte.${desdeIso}`)
       .returns<{ estado: string; iva: number; decidido_en: string | null; hecho_en: string | null; trabajo_lineas: (Linea & { id: string; orden: number })[] }[]>(),

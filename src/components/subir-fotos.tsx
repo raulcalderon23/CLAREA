@@ -5,17 +5,25 @@ import { esErrorDeRed, guardarFotoEnCola, leerCola } from "@/lib/cola-local";
 import { comprimirFoto } from "@/lib/imagenes";
 import { crearClienteNavegador } from "@/lib/supabase/client";
 
-export type FotoVista = { id: string; url: string; enMovil?: boolean };
+export type MomentoFoto = "antes" | "despues";
+export type FotoVista = { id: string; url: string; enMovil?: boolean; momento?: MomentoFoto | null };
 
-/** Hace o elige fotos, las comprime y las sube al momento. */
+/**
+ * Hace o elige fotos, las comprime y las sube al momento. Con "momento"
+ * (antes / después del trabajo) se guardan marcadas para el informe.
+ */
 export function SubirFotos({
   empresaId,
   visitaId,
   iniciales,
+  momento = null,
+  texto = "📷 Añadir foto",
 }: {
   empresaId: string;
   visitaId: string;
   iniciales: FotoVista[];
+  momento?: MomentoFoto | null;
+  texto?: string;
 }) {
   const [fotos, setFotos] = useState<FotoVista[]>(iniciales);
   const [subiendo, setSubiendo] = useState(0);
@@ -26,11 +34,11 @@ export function SubirFotos({
   useEffect(() => {
     leerCola().then((cola) => {
       const locales: FotoVista[] = cola.flatMap(([, el]) =>
-        el.tipo === "foto" && el.visitaId === visitaId ? [{ id: el.id, url: URL.createObjectURL(el.blob), enMovil: true }] : []
+        el.tipo === "foto" && el.visitaId === visitaId && (el.momento ?? null) === momento ? [{ id: el.id, url: URL.createObjectURL(el.blob), enMovil: true }] : []
       );
       if (locales.length) setFotos((f) => [...f, ...locales.filter((l) => !f.some((x) => x.id === l.id))]);
     });
-  }, [visitaId]);
+  }, [visitaId, momento]);
 
   async function alElegir(e: React.ChangeEvent<HTMLInputElement>) {
     const archivos = Array.from(e.target.files ?? []);
@@ -53,13 +61,13 @@ export function SubirFotos({
         if (errorSubida) throw errorSubida;
         const { error: errorFila } = await supabase
           .from("fotos_visita")
-          .insert({ id, empresa_id: empresaId, visita_id: visitaId, ruta });
+          .insert({ id, empresa_id: empresaId, visita_id: visitaId, ruta, ...(momento ? { momento } : {}) });
         if (errorFila) throw errorFila;
         setFotos((f) => [...f, { id, url: URL.createObjectURL(blob!) }]);
       } catch (err) {
         if (blob && esErrorDeRed(err)) {
           // Sin cobertura: la foto se queda en el móvil y se sube luego.
-          await guardarFotoEnCola({ id, empresaId, visitaId, blob });
+          await guardarFotoEnCola({ id, empresaId, visitaId, blob, momento });
           setFotos((f) => [...f, { id, url: URL.createObjectURL(blob!), enMovil: true }]);
         } else {
           setError("No se pudo subir una foto. " + (err instanceof Error ? err.message : ""));
@@ -89,7 +97,7 @@ export function SubirFotos({
       )}
       <input ref={entrada} type="file" accept="image/*" capture="environment" multiple hidden onChange={alElegir} />
       <button type="button" className="boton-secundario w-full" onClick={() => entrada.current?.click()} disabled={subiendo > 0}>
-        {subiendo > 0 ? `Subiendo ${subiendo}…` : "📷 Añadir foto"}
+        {subiendo > 0 ? `Subiendo ${subiendo}…` : texto}
       </button>
       {error && <p className="text-sm text-red-600">{error}</p>}
     </div>

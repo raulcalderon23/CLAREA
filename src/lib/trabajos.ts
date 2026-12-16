@@ -36,14 +36,60 @@ export const SIGUIENTES: Record<EstadoTrabajo, EstadoTrabajo[]> = {
 export const IVA_POR_DEFECTO = 21;
 export const MAX_LINEAS = 50;
 
-export type Linea = { concepto: string; cantidad: number; precio: number };
+/**
+ * Una línea del presupuesto. Las opcionales (extras que el cliente puede
+ * añadir, como en Jobber) salen en el presupuesto pero no suman al total.
+ */
+export type Linea = { concepto: string; cantidad: number; precio: number; opcional?: boolean };
+
+/** Piscina o jardín en el desplegable de un trabajo. */
+export type PiscinaOpcion = {
+  id: string;
+  nombre: string;
+  cliente: string;
+  tipo: "piscina" | "jardin";
+  superficie_m2: number | null;
+  setos_m: number | null;
+};
+
+/** Tarifas de la empresa para presupuestar jardines por medida (€ sin IVA). */
+export type TarifasJardin = { cesped_m2: number | null; seto_m: number | null };
+
+/**
+ * Líneas por medida de un jardín: m² de césped × €/m² y metros de seto × €/m.
+ * Solo las que tienen medida en la ficha; el precio queda vacío si no hay tarifa.
+ */
+export function lineasPorMedida(sitio: PiscinaOpcion, tarifas: TarifasJardin) {
+  const lineas: { etiqueta: string; unidad: string; concepto: string; cantidad: number; precio: number | null }[] = [];
+  if (sitio.tipo !== "jardin") return lineas;
+  if (sitio.superficie_m2) {
+    lineas.push({
+      etiqueta: "Césped",
+      unidad: "m²",
+      concepto: `Siega y mantenimiento de césped (${sitio.superficie_m2.toLocaleString("es-ES")} m², precio por m²)`,
+      cantidad: sitio.superficie_m2,
+      precio: tarifas.cesped_m2,
+    });
+  }
+  if (sitio.setos_m) {
+    lineas.push({
+      etiqueta: "Setos",
+      unidad: "m",
+      concepto: `Recorte de setos (${sitio.setos_m.toLocaleString("es-ES")} m, precio por metro)`,
+      cantidad: sitio.setos_m,
+      precio: tarifas.seto_m,
+    });
+  }
+  return lineas;
+}
 
 /** Base, IVA y total, redondeados a céntimos. */
 export function totales(lineas: Linea[], iva: number) {
   const centimos = (n: number) => Math.round(n * 100) / 100;
-  const base = centimos(lineas.reduce((s, l) => s + l.cantidad * l.precio, 0));
+  const base = centimos(lineas.filter((l) => !l.opcional).reduce((s, l) => s + l.cantidad * l.precio, 0));
   const cuota = centimos((base * iva) / 100);
-  return { base, cuota, total: centimos(base + cuota) };
+  const extras = centimos(lineas.filter((l) => l.opcional).reduce((s, l) => s + l.cantidad * l.precio, 0));
+  return { base, cuota, total: centimos(base + cuota), extras };
 }
 
 export const euros = (n: number) => n.toLocaleString("es-ES", { style: "currency", currency: "EUR" });
@@ -53,6 +99,7 @@ export function lineasDeFormulario(form: FormData): { ok: true; lineas: Linea[] 
   const conceptos = form.getAll("concepto").map((c) => String(c).trim());
   const cantidades = form.getAll("cantidad").map(String);
   const precios = form.getAll("precio").map(String);
+  const opcionales = form.getAll("opcional").map(String);
   const lineas: Linea[] = [];
   for (const [i, concepto] of conceptos.entries()) {
     if (!concepto) continue;
@@ -60,7 +107,7 @@ export function lineasDeFormulario(form: FormData): { ok: true; lineas: Linea[] 
     const precio = aNumero(precios[i]) ?? 0;
     if (cantidad <= 0) return { ok: false, error: `La cantidad de "${concepto}" tiene que ser mayor que 0.` };
     if (precio < 0) return { ok: false, error: `El precio de "${concepto}" no puede ser negativo.` };
-    lineas.push({ concepto: concepto.slice(0, 300), cantidad, precio });
+    lineas.push({ concepto: concepto.slice(0, 300), cantidad, precio, opcional: opcionales[i] === "1" });
   }
   if (lineas.length > MAX_LINEAS) return { ok: false, error: `Como mucho ${MAX_LINEAS} líneas.` };
   return { ok: true, lineas };
@@ -90,7 +137,7 @@ export type Trabajo = {
 export const COLUMNAS_TRABAJO = `id, numero, titulo, descripcion, estado, iva, validez_dias, piscina_id, incidencia_id,
   enviado_en, creado_en,
   piscinas!trabajos_piscina_id_fkey(nombre, cliente_id, clientes(nombre, email, telefono, direccion, municipio)),
-  trabajo_lineas(id, orden, concepto, cantidad, precio)`;
+  trabajo_lineas(*)`; // con * sigue funcionando sin la columna opcional (0015)
 
 /** Número visible del presupuesto, p. ej. "P-0007". */
 export const codigoTrabajo = (numero: number) => `P-${String(numero).padStart(4, "0")}`;
@@ -102,6 +149,6 @@ export function normalizarTrabajo<T extends Pick<Trabajo, "iva" | "trabajo_linea
     iva: Number(t.iva),
     trabajo_lineas: [...(t.trabajo_lineas ?? [])]
       .sort((a, b) => a.orden - b.orden)
-      .map((l) => ({ ...l, cantidad: Number(l.cantidad), precio: Number(l.precio) })),
+      .map((l) => ({ ...l, cantidad: Number(l.cantidad), precio: Number(l.precio), opcional: Boolean(l.opcional) })),
   };
 }

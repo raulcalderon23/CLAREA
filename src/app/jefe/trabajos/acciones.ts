@@ -64,7 +64,14 @@ export async function guardarTrabajo(id: string | null, _: Resultado, form: Form
   await supabase.from("trabajo_lineas").delete().eq("trabajo_id", trabajoId);
   if (leidas.lineas.length > 0) {
     const { error } = await supabase.from("trabajo_lineas").insert(
-      leidas.lineas.map((l, orden) => ({ ...l, orden, empresa_id: perfil.empresa_id, trabajo_id: trabajoId }))
+      // "opcional" solo se manda si lo es: así funciona aunque falte la migración 0015.
+      leidas.lineas.map(({ opcional, ...l }, orden) => ({
+        ...l,
+        ...(opcional ? { opcional: true } : {}),
+        orden,
+        empresa_id: perfil.empresa_id,
+        trabajo_id: trabajoId,
+      }))
     );
     if (error) return { error: "Se guardó el trabajo, pero no las líneas: " + error.message };
   }

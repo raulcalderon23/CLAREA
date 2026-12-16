@@ -1,16 +1,36 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { COLUMNAS_TRABAJO, normalizarTrabajo, type Trabajo } from "@/lib/trabajos";
+import { COLUMNAS_TRABAJO, normalizarTrabajo, type PiscinaOpcion, type Trabajo } from "@/lib/trabajos";
+import { tipoSitio } from "@/lib/servicios";
 
-/** Piscinas activas para el desplegable, ordenadas por cliente. */
-export async function piscinasParaElegir(supabase: SupabaseClient) {
+/**
+ * Piscinas y jardines activos para el desplegable, ordenados por cliente.
+ * Los jardines llevan sus m² y metros de seto para presupuestar por medida.
+ */
+export async function piscinasParaElegir(supabase: SupabaseClient): Promise<PiscinaOpcion[]> {
   const { data } = await supabase
     .from("piscinas")
-    .select("id, nombre, clientes(nombre)")
+    .select("*, clientes(nombre)") // con * no falla sin las columnas de jardín (0013)
     .eq("activa", true)
-    .returns<{ id: string; nombre: string; clientes: { nombre: string } | null }[]>();
+    .returns<
+      {
+        id: string;
+        nombre: string;
+        servicio?: string;
+        superficie_m2?: number | null;
+        setos_m?: number | null;
+        clientes: { nombre: string } | null;
+      }[]
+    >();
   return (data ?? [])
-    .map((p) => ({ id: p.id, nombre: p.nombre, cliente: p.clientes?.nombre ?? "Cliente" }))
+    .map((p) => ({
+      id: p.id,
+      nombre: p.nombre,
+      cliente: p.clientes?.nombre ?? "Cliente",
+      tipo: tipoSitio(p.servicio),
+      superficie_m2: p.superficie_m2 == null ? null : Number(p.superficie_m2),
+      setos_m: p.setos_m == null ? null : Number(p.setos_m),
+    }))
     .sort((a, b) => a.cliente.localeCompare(b.cliente, "es") || a.nombre.localeCompare(b.nombre, "es"));
 }
 

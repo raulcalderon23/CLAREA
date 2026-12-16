@@ -33,3 +33,19 @@ export function esHoraValida(h: string | undefined | null): h is string {
 export function horaCorta(h: string | null | undefined) {
   return h ? h.slice(0, 5) : null;
 }
+
+/** Siguiente día de lunes a sábado (la lluvia del sábado pasa al lunes). */
+export function siguienteLaborable(f: string) {
+  let d = sumarDias(f, 1);
+  while (aDate(d).getUTCDay() === 0) d = sumarDias(d, 1);
+  return d;
+}
+
+/** Minutos entre dos horas ISO, o null. */
+export function minutosEntre(inicio: string | null | undefined, fin: string | null | undefined) {
+  if (!inicio || !fin) return null;
+  const m = Math.round((new Date(fin).getTime() - new Date(inicio).getTime()) / 60000);
+  return m >= 0 && m < 24 * 60 ? m : null;
+}
+
+export const duracionTexto = (min: number) => (min < 60 ? `${min} min` : `${Math.floor(min / 60)} h ${min % 60} min`);

@@ -13,6 +13,7 @@ export function CamposPiscina({ valores = {}, completo = false }: { valores?: Va
   return (
     <fieldset className="tarjeta space-y-3">
       <legend className="px-1 font-semibold">Piscina</legend>
+      <input type="hidden" name="servicio" value="piscina" />
       <div className="grid grid-cols-2 gap-3">
         <div>
           <label className="etiqueta" htmlFor="piscina_nombre">Nombre</label>

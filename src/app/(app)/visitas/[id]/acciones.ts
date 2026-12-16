@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { aNumero, type Parametro } from "@/lib/calidad-agua";
 import { usuarioActual } from "@/lib/datos";
 import { enviarInforme } from "@/lib/informe";
-import { leerChecklist } from "@/lib/checklist-servidor";
+import { carneFito, leerSitio } from "@/lib/checklist-servidor";
+import { filaTratamiento } from "@/lib/fitosanitarios";
 import { PARAMETROS_VISITA, validarCierre, type CierreVisita } from "@/lib/cierre-visita";
 
 type Resultado = { error?: string } | undefined;
@@ -31,7 +32,8 @@ export async function guardarCierre(c: CierreVisita): Promise<{ ok?: true; error
     .single();
   if (errorVisita) return { error: "No se encontró la visita: " + errorVisita.message };
 
-  const aviso = validarCierre(c, await leerChecklist(supabase, visita.piscina_id));
+  const sitio = await leerSitio(supabase, visita.piscina_id);
+  const aviso = validarCierre(c, sitio.checklist);
   if (aviso) return { error: aviso };
 
   // Mediciones: una por visita. Se reemplaza la anterior si la había.
@@ -69,9 +71,38 @@ export async function guardarCierre(c: CierreVisita): Promise<{ ok?: true; error
     if (error) return { error: "No se pudieron guardar los productos: " + error.message };
   }
 
+  // Tratamientos fitosanitarios (jardines): se reemplaza la lista entera.
+  // Se copian el nombre y el carné del aplicador de ese momento.
+  const tratamientos = c.tratamientos ?? [];
+  if (sitio.tipo === "jardin" || tratamientos.length > 0) {
+    await supabase.from("tratamientos_fito").delete().eq("visita_id", c.id);
+    if (tratamientos.length > 0) {
+      const carne = await carneFito(supabase, perfil.id);
+      const { error } = await supabase.from("tratamientos_fito").insert(
+        tratamientos.map((t) => ({
+          empresa_id: perfil.empresa_id,
+          piscina_id: visita.piscina_id,
+          visita_id: c.id,
+          aplicado_en: c.fin,
+          aplicador_id: perfil.id,
+          aplicador_nombre: perfil.nombre,
+          carne_numero: carne,
+          ...filaTratamiento(t),
+        })),
+      );
+      if (error) {
+        return {
+          error: /tratamientos_fito/.test(error.message)
+            ? "Falta aplicar la migración 0014 en Supabase para guardar tratamientos."
+            : "No se pudieron guardar los tratamientos: " + error.message,
+        };
+      }
+    }
+  }
+
   const { error } = await supabase
     .from("visitas")
-    .update({ estado: c.estado, notas: c.notas, tareas: c.tareas, fin: c.fin })
+    .update({ estado: c.estado, notas: c.notas, tareas: c.tareas, fin: c.fin, ...(c.inicio ? { inicio: c.inicio } : {}) })
     .eq("id", c.id);
   if (error) return { error: "No se pudo guardar: " + error.message };
 

@@ -2,12 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Migas } from "@/components/migas";
 import type { Parametro } from "@/lib/calidad-agua";
-import { CHECKLIST_ESTANDAR } from "@/lib/checklist";
-import { leerChecklist } from "@/lib/checklist-servidor";
+import { checklistEstandar } from "@/lib/checklist";
+import { carneFito, leerSitio, tratamientosDeVisita } from "@/lib/checklist-servidor";
+import { SITIOS } from "@/lib/servicios";
 import { trabajoDeVisita } from "@/lib/trabajos-servidor";
 import { usuarioActual } from "@/lib/datos";
 import { iaConfigurada } from "@/lib/ia";
-import { formatear, horaCorta } from "@/lib/fechas";
+import { duracionTexto, formatear, horaCorta, minutosEntre } from "@/lib/fechas";
 import { FormularioAccion } from "@/components/formulario-accion";
 import { ESTADOS, type EstadoVisita } from "@/lib/visitas";
 import { BotonUbicacionPiscina } from "@/components/boton-ubicacion-piscina";
@@ -29,6 +30,7 @@ type Visita = {
   estado: EstadoVisita;
   notas: string | null;
   fin: string | null;
+  inicio: string | null;
   tareas: string[];
   informe_enviado_en: string | null;
   tecnico: { nombre: string } | null;
@@ -48,7 +50,7 @@ type Visita = {
   } | null;
   mediciones: (Partial<Record<Parametro, number | null>> & { transparencia_ok: boolean | null })[];
   productos_aplicados: { producto: string; cantidad: number | null; unidad: string | null }[];
-  fotos_visita: { id: string; ruta: string; creado_en: string }[];
+  fotos_visita: { id: string; ruta: string; creado_en: string; momento?: "antes" | "despues" | null }[];
 };
 
 const hora = (iso: string) =>
@@ -56,14 +58,14 @@ const hora = (iso: string) =>
 
 export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]">) {
   const { id } = await params;
-  const { supabase } = await usuarioActual();
+  const { supabase, perfil } = await usuarioActual();
   const { data: visita } = await supabase
     .from("visitas")
     .select(
-      `id, empresa_id, fecha, hora, estado, notas, fin, tareas, informe_enviado_en,
+      `id, empresa_id, fecha, hora, estado, notas, inicio, fin, tareas, informe_enviado_en,
        tecnico:perfiles(nombre),
        piscinas(id, nombre, direccion, cliente_id, clientes(nombre, email, direccion, municipio, telefono, notas)),
-       mediciones(*), productos_aplicados(producto, cantidad, unidad), fotos_visita(id, ruta, creado_en)`
+       mediciones(*), productos_aplicados(producto, cantidad, unidad), fotos_visita(*)`
     )
     .eq("id", id)
     .maybeSingle<Visita>();
@@ -75,13 +77,19 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
     ? await supabase.storage.from("fotos").createSignedUrls(fotosOrdenadas.map((f) => f.ruta), 3600)
     : { data: [] };
   const fotos = fotosOrdenadas
-    .map((f, i) => ({ id: f.id, url: firmadas?.[i]?.signedUrl ?? "" }))
+    .map((f, i) => ({ id: f.id, url: firmadas?.[i]?.signedUrl ?? "", momento: f.momento ?? null }))
     .filter((f) => f.url);
 
-  const [checklist, trabajo] = await Promise.all([
-    visita.piscinas ? leerChecklist(supabase, visita.piscinas.id) : CHECKLIST_ESTANDAR,
+  const [{ tipo, checklist, superficie }, trabajo] = await Promise.all([
+    visita.piscinas
+      ? leerSitio(supabase, visita.piscinas.id)
+      : Promise.resolve({ tipo: "piscina" as const, checklist: checklistEstandar(), superficie: null }),
     trabajoDeVisita(supabase, visita.id),
   ]);
+  const [tratamientos, carne] =
+    tipo === "jardin"
+      ? await Promise.all([tratamientosDeVisita(supabase, visita.id), carneFito(supabase, perfil.id)])
+      : [[], null];
   const medicion = visita.mediciones[0] ?? null;
   const c = visita.piscinas?.clientes;
   const direccion = visita.piscinas?.direccion || [c?.direccion, c?.municipio].filter(Boolean).join(", ");
@@ -95,6 +103,20 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
     notas: visita.notas,
     tareas: visita.tareas ?? [],
     checklist,
+    tipo,
+    tratamientos: tratamientos.map((t) => ({
+      producto: t.producto,
+      num_registro: t.num_registro ?? "",
+      plaga: t.plaga ?? "",
+      dosis: t.dosis ?? "",
+      cantidad: t.cantidad == null ? "" : String(t.cantidad).replace(".", ","),
+      unidad: t.unidad ?? "l",
+      superficie_m2: t.superficie_m2 == null ? "" : String(t.superficie_m2).replace(".", ","),
+      plazo_reentrada_h: t.plazo_reentrada_h == null ? "" : String(t.plazo_reentrada_h),
+    })),
+    carneFito: carne,
+    inicio: visita.inicio,
+    superficie,
     medicion: medicion ?? {},
     productos: visita.productos_aplicados,
     fotos,
@@ -118,7 +140,7 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
           <Link href={`/clientes/${visita.piscinas?.cliente_id}`}>{c?.nombre}</Link>
         </h1>
         <p className="capitalize text-slate-600">
-          {visita.piscinas?.nombre} · {formatear(visita.fecha, { weekday: "long", day: "numeric", month: "long" })}
+          {SITIOS[tipo].icono} {visita.piscinas?.nombre} · {formatear(visita.fecha, { weekday: "long", day: "numeric", month: "long" })}
           {visita.hora ? ` · ${horaCorta(visita.hora)}` : ""}
         </p>
         <p className="text-sm text-slate-500">👷 {visita.tecnico?.nombre ?? "Sin asignar"}</p>
@@ -181,7 +203,13 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
           <div className="tarjeta space-y-3">
             <p>
               <span className={`rounded-full px-2 py-1 text-sm font-medium ${estado.clase}`}>{estado.texto}</span>
-              {visita.fin && <span className="ml-2 text-sm text-slate-500">a las {hora(visita.fin)}</span>}
+              {visita.fin && (
+                <span className="ml-2 text-sm text-slate-500">
+                  a las {hora(visita.fin)}
+                  {minutosEntre(visita.inicio, visita.fin) != null &&
+                    ` · ${duracionTexto(minutosEntre(visita.inicio, visita.fin)!)}`}
+                </span>
+              )}
             </p>
             {visita.notas && <p className="rounded-lg bg-slate-50 px-3 py-2">📝 {visita.notas}</p>}
           </div>
@@ -190,6 +218,7 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
             medicion={medicion}
             tareas={visita.tareas ?? []}
             productos={visita.productos_aplicados}
+            tratamientos={tratamientos}
             fotos={fotos}
           />
 
