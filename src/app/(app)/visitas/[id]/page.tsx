@@ -2,8 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Migas } from "@/components/migas";
 import type { Parametro } from "@/lib/calidad-agua";
-import { CHECKLIST_ESTANDAR } from "@/lib/checklist";
-import { leerChecklist } from "@/lib/checklist-servidor";
+import { checklistEstandar } from "@/lib/checklist";
+import { leerSitio } from "@/lib/checklist-servidor";
+import { SITIOS } from "@/lib/servicios";
 import { trabajoDeVisita } from "@/lib/trabajos-servidor";
 import { usuarioActual } from "@/lib/datos";
 import { iaConfigurada } from "@/lib/ia";
@@ -78,8 +79,10 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
     .map((f, i) => ({ id: f.id, url: firmadas?.[i]?.signedUrl ?? "" }))
     .filter((f) => f.url);
 
-  const [checklist, trabajo] = await Promise.all([
-    visita.piscinas ? leerChecklist(supabase, visita.piscinas.id) : CHECKLIST_ESTANDAR,
+  const [{ tipo, checklist }, trabajo] = await Promise.all([
+    visita.piscinas
+      ? leerSitio(supabase, visita.piscinas.id)
+      : Promise.resolve({ tipo: "piscina" as const, checklist: checklistEstandar() }),
     trabajoDeVisita(supabase, visita.id),
   ]);
   const medicion = visita.mediciones[0] ?? null;
@@ -95,6 +98,7 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
     notas: visita.notas,
     tareas: visita.tareas ?? [],
     checklist,
+    tipo,
     medicion: medicion ?? {},
     productos: visita.productos_aplicados,
     fotos,
@@ -118,7 +122,7 @@ export default async function PaginaVisita({ params }: PageProps<"/visitas/[id]"
           <Link href={`/clientes/${visita.piscinas?.cliente_id}`}>{c?.nombre}</Link>
         </h1>
         <p className="capitalize text-slate-600">
-          {visita.piscinas?.nombre} · {formatear(visita.fecha, { weekday: "long", day: "numeric", month: "long" })}
+          {SITIOS[tipo].icono} {visita.piscinas?.nombre} · {formatear(visita.fecha, { weekday: "long", day: "numeric", month: "long" })}
           {visita.hora ? ` · ${horaCorta(visita.hora)}` : ""}
         </p>
         <p className="text-sm text-slate-500">👷 {visita.tecnico?.nombre ?? "Sin asignar"}</p>

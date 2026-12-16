@@ -19,7 +19,7 @@ type DatosInforme = {
   tareas: string[];
   tecnico: { nombre: string } | null;
   empresas: { nombre: string; email: string | null; telefono: string | null } | null;
-  piscinas: { nombre: string; clientes: { nombre: string; email: string | null } | null } | null;
+  piscinas: { nombre: string; servicio?: string; clientes: { nombre: string; email: string | null } | null } | null;
   mediciones: (Partial<Record<Parametro, number | null>> & { transparencia_ok: boolean | null })[];
   productos_aplicados: { producto: string; cantidad: number | null; unidad: string | null }[];
   fotos_visita: { ruta: string; creado_en: string }[];
@@ -36,6 +36,7 @@ export function htmlInforme(d: DatosInforme, fotos: string[]) {
     ? new Date(d.fin).toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" })
     : null;
   const m = d.mediciones[0];
+  const jardin = d.piscinas?.servicio === "jardin";
 
   const filas = m
     ? [...MEDICIONES_PRINCIPALES, ...MEDICIONES_EXTRA]
@@ -66,9 +67,9 @@ ${Number(m[p]).toLocaleString("es-ES")} ${RANGOS[p].unidad} ${ok ? "✓" : "⚠"
 
   return `<!doctype html><html lang="es"><body style="margin:0;background:#f4f8fa;font-family:Arial,sans-serif;color:#0f2530">
 <div style="max-width:560px;margin:0 auto;padding:24px">
-<div style="background:#0e7490;color:#fff;border-radius:16px 16px 0 0;padding:20px">
+<div style="background:${jardin ? "#15803d" : "#0e7490"};color:#fff;border-radius:16px 16px 0 0;padding:20px">
 <div style="font-size:13px;opacity:.85">${esc(empresa)}</div>
-<div style="font-size:22px;font-weight:700">Informe de mantenimiento</div>
+<div style="font-size:22px;font-weight:700">${jardin ? "Informe de jardinería" : "Informe de mantenimiento"}</div>
 </div>
 <div style="background:#fff;border-radius:0 0 16px 16px;padding:20px">
 <p style="margin:0 0 4px"><strong>${esc(cliente)}</strong> · ${esc(d.piscinas?.nombre ?? "")}</p>
@@ -94,7 +95,7 @@ export async function enviarInforme(
     .from("visitas")
     .select(
       `fecha, fin, tareas, tecnico:perfiles(nombre), empresas(nombre, email, telefono),
-       piscinas(nombre, clientes(nombre, email)),
+       piscinas(nombre, servicio, clientes(nombre, email)),
        mediciones(*), productos_aplicados(producto, cantidad, unidad), fotos_visita(ruta, creado_en)`
     )
     .eq("id", visitaId)
@@ -117,7 +118,7 @@ export async function enviarInforme(
       from: process.env.EMAIL_REMITENTE,
       to: [email],
       reply_to: d.empresas?.email ?? undefined,
-      subject: `Informe de mantenimiento · ${d.piscinas?.clientes?.nombre ?? ""} · ${formatear(d.fecha, { day: "numeric", month: "short" })}`,
+      subject: `${d.piscinas?.servicio === "jardin" ? "Informe de jardinería" : "Informe de mantenimiento"} · ${d.piscinas?.clientes?.nombre ?? ""} · ${formatear(d.fecha, { day: "numeric", month: "short" })}`,
       html: htmlInforme(d, fotos),
     }),
   });

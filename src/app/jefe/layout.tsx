@@ -4,7 +4,7 @@ import { BotonSugerencia } from "@/components/boton-sugerencia";
 import { AvisoConfiguracion } from "@/components/aviso-configuracion";
 import { MenuLateralJefe, NavegacionJefe } from "@/components/navegacion-jefe";
 import { supabaseConfigurado } from "@/lib/config";
-import { jefeActual } from "@/lib/datos";
+import { jefeActual, serviciosEmpresa } from "@/lib/datos";
 
 export const metadata = { title: { template: "%s · Gestión · Clarea", default: "Gestión" } };
 
@@ -12,7 +12,8 @@ export const metadata = { title: { template: "%s · Gestión · Clarea", default
 export default async function LayoutJefe({ children }: LayoutProps<"/jefe">) {
   await connection();
   if (!supabaseConfigurado) return <AvisoConfiguracion />;
-  const { perfil } = await jefeActual();
+  const { supabase, perfil } = await jefeActual();
+  const { servicios } = await serviciosEmpresa(supabase);
 
   return (
     <div className="flex flex-1 flex-col pb-20 lg:pb-0">
@@ -35,11 +36,11 @@ export default async function LayoutJefe({ children }: LayoutProps<"/jefe">) {
       </header>
       <div className="mx-auto flex w-full max-w-3xl flex-1 gap-8 lg:max-w-6xl lg:px-6 print:max-w-none print:px-0">
         <aside className="hidden w-60 shrink-0 py-6 lg:block print:hidden">
-          <MenuLateralJefe />
+          <MenuLateralJefe servicios={servicios} />
         </aside>
         <main className="w-full min-w-0 flex-1 space-y-4 p-4 lg:px-0 lg:py-6">{children}</main>
       </div>
-      <NavegacionJefe />
+      <NavegacionJefe servicios={servicios} />
     </div>
   );
 }

@@ -102,6 +102,9 @@ export default async function Inicio({ searchParams }: PageProps<"/jefe">) {
           <Link href="/jefe/material" className="boton-secundario flex-1 py-2 text-slate-700 ring-slate-200">
             📦 Material
           </Link>
+          <Link href="/jefe/ajustes" className="boton-secundario flex-1 py-2 text-slate-700 ring-slate-200">
+            ⚙️ Ajustes
+          </Link>
         </div>
       </section>
 

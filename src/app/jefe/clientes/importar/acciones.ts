@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { jefeActual } from "@/lib/datos";
+import { jefeActual, serviciosEmpresa } from "@/lib/datos";
 import { pedirDatos, type RespuestaIA } from "@/lib/ia";
 
 const EsquemaPiscina = z.object({
@@ -62,6 +62,8 @@ export async function guardarClientes(lista: ClienteImportado[]): Promise<{ crea
   const { supabase, perfil } = await jefeActual();
   const validos = z.array(EsquemaCliente).safeParse(lista);
   if (!validos.success) return { creados: 0, error: "Los datos no son válidos. Vuelve a leer el texto." };
+  // Una empresa solo de jardinería: a cada cliente se le crea su jardín.
+  const soloJardin = !(await serviciosEmpresa(supabase)).servicios.includes("piscinas");
 
   let creados = 0;
   for (const c of validos.data) {
@@ -85,16 +87,17 @@ export async function guardarClientes(lista: ClienteImportado[]): Promise<{ crea
       return { creados, error: `Se pararon en "${c.nombre}": ${error?.message ?? "error"}` };
     }
     const piscinas = c.piscinas.length ? c.piscinas : [{ nombre: "Piscina", uso: "privada", desinfeccion: "cloro", volumen_m3: null }];
-    const { error: errorPiscinas } = await supabase.from("piscinas").insert(
-      piscinas.map((p) => ({
+    const filas: Record<string, unknown>[] = soloJardin
+    ? [{ empresa_id: perfil.empresa_id, cliente_id: cliente.id, servicio: "jardin", nombre: "Jardín" }]
+    : piscinas.map((p) => ({
         empresa_id: perfil.empresa_id,
         cliente_id: cliente.id,
         nombre: p.nombre || "Piscina",
         uso: p.uso,
         desinfeccion: p.desinfeccion,
         volumen_m3: p.volumen_m3,
-      })),
-    );
+      }));
+    const { error: errorPiscinas } = await supabase.from("piscinas").insert(filas);
     if (errorPiscinas) return { creados, error: `Piscinas de "${c.nombre}": ${errorPiscinas.message}` };
     creados++;
   }

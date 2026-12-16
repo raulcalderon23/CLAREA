@@ -1,7 +1,7 @@
 /**
- * Checklist de tareas de cada piscina.
+ * Checklist de tareas de cada piscina o jardín.
  *
- * La lista estándar es TAREAS_PISCINA. El jefe puede quitar tareas, añadir
+ * La lista estándar depende del tipo (TAREAS_PISCINA o TAREAS_JARDIN). El jefe puede quitar tareas, añadir
  * las suyas y marcar algunas como obligatorias (sin ellas no se puede cerrar
  * la visita como "hecha").
  *
@@ -10,7 +10,7 @@
  * checklist.
  */
 import { z } from "zod";
-import { TAREAS_PISCINA } from "@/lib/piscinas";
+import { SITIOS, type TipoSitio } from "@/lib/servicios";
 
 export type TareaChecklist = { id: string; texto: string; obligatoria: boolean };
 
@@ -26,15 +26,20 @@ const esquema = z
   )
   .max(MAX_TAREAS);
 
-export const CHECKLIST_ESTANDAR: TareaChecklist[] = TAREAS_PISCINA.map((t) => ({ ...t, obligatoria: false }));
+/** Lista estándar de Clarea para una piscina o un jardín. */
+export const checklistEstandar = (tipo: TipoSitio = "piscina"): TareaChecklist[] =>
+  SITIOS[tipo].tareas.map((t) => ({ ...t, obligatoria: false }));
 
-const textoEstandar = new Map<string, string>(TAREAS_PISCINA.map((t) => [t.id, t.texto]));
+// Los ids estándar de piscina y jardín no se repiten, así vale un solo mapa.
+const textoEstandar = new Map<string, string>(
+  [...SITIOS.piscina.tareas, ...SITIOS.jardin.tareas].map((t) => [t.id, t.texto]),
+);
 
-/** Checklist de una piscina a partir de lo guardado (null o datos raros → la estándar). */
-export function checklistDePiscina(guardada: unknown): TareaChecklist[] {
-  if (guardada == null) return CHECKLIST_ESTANDAR;
+/** Checklist de un sitio a partir de lo guardado (null o datos raros → la estándar). */
+export function checklistDeSitio(guardada: unknown, tipo: TipoSitio = "piscina"): TareaChecklist[] {
+  if (guardada == null) return checklistEstandar(tipo);
   const r = esquema.safeParse(guardada);
-  return r.success ? r.data : CHECKLIST_ESTANDAR;
+  return r.success ? r.data : checklistEstandar(tipo);
 }
 
 /** Texto de una tarea hecha, sea estándar o propia. */
@@ -51,6 +56,7 @@ export function obligatoriasPendientes(checklist: TareaChecklist[], hechas: stri
  */
 export function leerChecklistDeFormulario(
   form: FormData,
+  tipo: TipoSitio = "piscina",
 ): { ok: true; checklist: TareaChecklist[] | null } | { ok: false; error: string } {
   let crudo: unknown;
   try {
@@ -66,8 +72,8 @@ export function leerChecklistDeFormulario(
   const checklist = r.data.filter((t) => !vistas.has(t.id) && vistas.add(t.id));
   if (checklist.length === 0) return { ok: false, error: "Deja al menos una tarea." };
 
+  const estandar = checklistEstandar(tipo);
   const igualQueEstandar =
-    checklist.length === CHECKLIST_ESTANDAR.length &&
-    checklist.every((t, i) => t.id === CHECKLIST_ESTANDAR[i].id && !t.obligatoria);
+    checklist.length === estandar.length && checklist.every((t, i) => t.id === estandar[i].id && !t.obligatoria);
   return { ok: true, checklist: igualQueEstandar ? null : checklist };
 }

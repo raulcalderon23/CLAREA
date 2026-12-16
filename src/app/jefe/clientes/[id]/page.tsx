@@ -1,29 +1,25 @@
 import Link from "next/link";
 import { Migas } from "@/components/migas";
 import { notFound } from "next/navigation";
-import { equipo, hoyEnEspana, jefeActual } from "@/lib/datos";
+import { equipo, hoyEnEspana, jefeActual, serviciosEmpresa } from "@/lib/datos";
 import { formatear, horaCorta } from "@/lib/fechas";
 import { FRECUENCIAS, type Frecuencia } from "@/lib/planes";
 import { quitarPlan } from "@/app/(app)/clientes/acciones";
 import { programarVisitaEquipo } from "../../acciones";
+import { SITIOS } from "@/lib/servicios";
+import { COLUMNAS_SITIO, SitioEnLista, type SitioResumen } from "@/components/descripcion-sitio";
 
 export const metadata = { title: "Cliente" };
 
-type Piscina = {
-  id: string;
-  nombre: string;
-  uso: "privada" | "colectiva";
-  desinfeccion: string;
-  volumen_m3: number | null;
-};
+type Piscina = SitioResumen & { id: string };
 
 export default async function FichaCliente({ params }: PageProps<"/jefe/clientes/[id]">) {
   const { id } = await params;
   const { supabase } = await jefeActual();
-  const personas = await equipo(supabase);
+  const [personas, { tipos }] = await Promise.all([equipo(supabase), serviciosEmpresa(supabase)]);
   const { data: cliente } = await supabase
     .from("clientes")
-    .select("id, nombre, tipo, email, telefono, direccion, municipio, notas, piscinas(id, nombre, uso, desinfeccion, volumen_m3)")
+    .select(`id, nombre, tipo, email, telefono, direccion, municipio, notas, piscinas(${COLUMNAS_SITIO})`)
     .eq("id", id)
     .maybeSingle();
   if (!cliente) notFound();
@@ -81,22 +77,16 @@ export default async function FichaCliente({ params }: PageProps<"/jefe/clientes
       )}
 
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Piscinas</h2>
+        <h2 className="text-lg font-semibold">{tipos.map((t) => SITIOS[t].plural).join(" y ")}</h2>
         <Link href={`/jefe/clientes/${cliente.id}/piscinas/nueva`} className="text-sm text-marca underline">
-          + Añadir piscina
+          + Añadir {tipos.map((t) => SITIOS[t].nombre.toLowerCase()).join(" o ")}
         </Link>
       </div>
       <ul className="space-y-2">
         {piscinas.map((p) => (
           <li key={p.id}>
             <Link href={`/jefe/clientes/${cliente.id}/piscinas/${p.id}`} className="tarjeta flex items-center justify-between gap-3">
-            <div>
-              <p className="font-semibold">{p.nombre}</p>
-              <p className="text-sm text-slate-600">
-                {p.uso === "colectiva" ? "Uso colectivo" : "Privada"} · {p.desinfeccion}
-                {p.volumen_m3 ? ` · ${p.volumen_m3} m³` : ""}
-              </p>
-            </div>
+            <SitioEnLista sitio={p} />
             <span className="text-sm text-marca">✏️</span>
             </Link>
           </li>
@@ -147,10 +137,10 @@ export default async function FichaCliente({ params }: PageProps<"/jefe/clientes
             <input type="hidden" name="piscina_id" value={piscinas[0].id} />
           ) : (
             <div>
-              <label className="etiqueta" htmlFor="piscina_id">Piscina</label>
+              <label className="etiqueta" htmlFor="piscina_id">Dónde</label>
               <select className="campo" id="piscina_id" name="piscina_id">
                 {piscinas.map((p) => (
-                  <option key={p.id} value={p.id}>{p.nombre}</option>
+                  <option key={p.id} value={p.id}>{SITIOS[p.servicio].icono} {p.nombre}</option>
                 ))}
               </select>
             </div>

@@ -4,23 +4,19 @@ import { notFound } from "next/navigation";
 import { usuarioActual } from "@/lib/datos";
 import { formatear, horaCorta } from "@/lib/fechas";
 import { FRECUENCIAS, type Frecuencia } from "@/lib/planes";
+import { COLUMNAS_SITIO, SitioEnLista, type SitioResumen } from "@/components/descripcion-sitio";
+import { SITIOS } from "@/lib/servicios";
 
 export const metadata = { title: "Cliente" };
 
-type Piscina = {
-  id: string;
-  nombre: string;
-  uso: "privada" | "colectiva";
-  desinfeccion: string;
-  volumen_m3: number | null;
-};
+type Piscina = SitioResumen & { id: string };
 
 export default async function FichaCliente({ params }: PageProps<"/clientes/[id]">) {
   const { id } = await params;
   const { supabase, perfil } = await usuarioActual();
   const { data: cliente } = await supabase
     .from("clientes")
-    .select("id, nombre, tipo, email, telefono, direccion, municipio, notas, piscinas(id, nombre, uso, desinfeccion, volumen_m3)")
+    .select(`id, nombre, tipo, email, telefono, direccion, municipio, notas, piscinas(${COLUMNAS_SITIO})`)
     .eq("id", id)
     .maybeSingle();
   if (!cliente) notFound();
@@ -71,19 +67,15 @@ export default async function FichaCliente({ params }: PageProps<"/clientes/[id]
       </div>
 
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-semibold">Piscinas</h2>
+        <h2 className="text-lg font-semibold">
+          {[...new Set(piscinas.map((p) => p.servicio))].map((t) => SITIOS[t].plural).join(" y ") || "Piscinas"}
+        </h2>
       </div>
       <ul className="space-y-2">
         {piscinas.map((p) => (
           <li key={p.id}>
             <Link href={`/clientes/${cliente.id}/piscinas/${p.id}`} className="tarjeta flex items-center justify-between gap-3">
-            <div>
-              <p className="font-semibold">{p.nombre}</p>
-              <p className="text-sm text-slate-600">
-                {p.uso === "colectiva" ? "Uso colectivo" : "Privada"} · {p.desinfeccion}
-                {p.volumen_m3 ? ` · ${p.volumen_m3} m³` : ""}
-              </p>
-            </div>
+            <SitioEnLista sitio={p} />
             <span className="text-sm text-marca">›</span>
             </Link>
           </li>

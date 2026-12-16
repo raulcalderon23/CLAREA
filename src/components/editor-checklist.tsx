@@ -1,17 +1,25 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { CHECKLIST_ESTANDAR, MAX_TAREAS, type TareaChecklist } from "@/lib/checklist";
+import { MAX_TAREAS, type TareaChecklist } from "@/lib/checklist";
 
 type Accion = (estado: { error?: string } | undefined, form: FormData) => Promise<{ error?: string } | undefined>;
-
-const ESTANDAR = new Set(CHECKLIST_ESTANDAR.map((t) => t.id));
 
 /**
  * El jefe elige las tareas de una piscina: quita las que no tocan, añade las
  * suyas y marca las obligatorias. Se envía como JSON en el campo "checklist".
  */
-export function EditorChecklist({ inicial, accion }: { inicial: TareaChecklist[]; accion: Accion }) {
+export function EditorChecklist({
+  inicial,
+  estandar,
+  accion,
+}: {
+  inicial: TareaChecklist[];
+  /** Lista estándar de Clarea para este tipo (piscina o jardín). */
+  estandar: TareaChecklist[];
+  accion: Accion;
+}) {
+  const idsEstandar = new Set(estandar.map((t) => t.id));
   const [tareas, setTareas] = useState(inicial);
   const [nueva, setNueva] = useState("");
   const [estado, enviar, enviando] = useActionState(accion, undefined);
@@ -21,7 +29,7 @@ export function EditorChecklist({ inicial, accion }: { inicial: TareaChecklist[]
     setTareas(lista);
     setSinGuardar(true);
   };
-  const quitadas = CHECKLIST_ESTANDAR.filter((t) => !tareas.some((x) => x.id === t.id));
+  const quitadas = estandar.filter((t) => !tareas.some((x) => x.id === t.id));
 
   function anadir(texto: string) {
     const limpio = texto.trim().slice(0, 120);
@@ -68,7 +76,7 @@ export function EditorChecklist({ inicial, accion }: { inicial: TareaChecklist[]
             </div>
             <span className="min-w-0 flex-1">
               {t.texto}
-              {!ESTANDAR.has(t.id) && <span className="ml-2 text-xs text-slate-500">propia</span>}
+              {!idsEstandar.has(t.id) && <span className="ml-2 text-xs text-slate-500">propia</span>}
             </span>
             <label className="flex items-center gap-2 text-sm">
               <input
@@ -113,7 +121,7 @@ export function EditorChecklist({ inicial, accion }: { inicial: TareaChecklist[]
           className="campo flex-1"
           value={nueva}
           maxLength={120}
-          placeholder="Nueva tarea, p. ej. Limpiar duchas"
+          placeholder="Nueva tarea propia"
           onChange={(e) => setNueva(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -127,7 +135,7 @@ export function EditorChecklist({ inicial, accion }: { inicial: TareaChecklist[]
         </button>
       </div>
 
-      <button type="button" className="text-sm text-slate-600 underline" onClick={() => cambiar(CHECKLIST_ESTANDAR)}>
+      <button type="button" className="text-sm text-slate-600 underline" onClick={() => cambiar(estandar)}>
         Volver a la lista estándar
       </button>
 

@@ -7,7 +7,8 @@ import { SubirFotos, type FotoVista } from "@/components/subir-fotos";
 import { aNumero, RANGOS, type Parametro } from "@/lib/calidad-agua";
 import { comprimirFoto } from "@/lib/imagenes";
 import type { TareaChecklist } from "@/lib/checklist";
-import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES, PRODUCTOS_FRECUENTES, UNIDADES } from "@/lib/piscinas";
+import { MEDICIONES_EXTRA, MEDICIONES_PRINCIPALES } from "@/lib/piscinas";
+import { SITIOS, type TipoSitio } from "@/lib/servicios";
 import { cierreDesdeFormulario, validarCierre } from "@/lib/cierre-visita";
 import { esErrorDeRed, guardarVisitaEnCola } from "@/lib/cola-local";
 import { guardarCierre } from "./acciones";
@@ -23,6 +24,8 @@ export type DatosFormulario = {
   tareas: string[];
   /** Tareas que pide esta piscina (las obligatorias van marcadas). */
   checklist: TareaChecklist[];
+  /** Piscina (con lecturas del agua) o jardín (sin ellas). */
+  tipo: TipoSitio;
   medicion: Partial<Record<Parametro, number | null>> & { transparencia_ok?: boolean | null };
   productos: { producto: string; cantidad: number | null; unidad: string | null }[];
   fotos: FotoVista[];
@@ -46,6 +49,7 @@ type FilaProducto = { clave: number; producto: string; cantidad: string; unidad:
 
 export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
   const router = useRouter();
+  const sitio = SITIOS[datos.tipo];
   const formulario = useRef<HTMLFormElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -176,102 +180,106 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
     <form ref={formulario} onSubmit={(e) => e.preventDefault()} className="space-y-4">
       <input type="hidden" name="id" value={datos.id} />
 
-      <section className="tarjeta space-y-3">
-        <h2 className="text-lg font-semibold">💧 Lecturas</h2>
-        {datos.ia && (
-          <>
-            <input
-              ref={inputTira}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              onChange={(e) => alElegirFotoTira(e.target.files?.[0])}
-            />
+      {sitio.conMediciones && (
+        <section className="tarjeta space-y-3">
+          <h2 className="text-lg font-semibold">💧 Lecturas</h2>
+          {datos.ia && (
+            <>
+              <input
+                ref={inputTira}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={(e) => alElegirFotoTira(e.target.files?.[0])}
+              />
+              <button
+                type="button"
+                disabled={ia.ocupado !== null}
+                onClick={() => inputTira.current?.click()}
+                className="boton-secundario w-full disabled:opacity-60"
+              >
+                {ia.ocupado === "tira" ? "Leyendo la tira…" : "📷 Foto de la tira (la IA rellena)"}
+              </button>
+            </>
+          )}
+          <div className="grid grid-cols-2 gap-3">
+            {MEDICIONES_PRINCIPALES.map((p) => (
+              <CampoMedicion key={`${p}-${version}`} parametro={p} inicial={iniciales[p]} />
+            ))}
+          </div>
+          {verExtra ? (
+            <>
+              <div className="grid grid-cols-2 gap-3">
+                {MEDICIONES_EXTRA.map((p) => (
+                  <CampoMedicion key={`${p}-${version}`} parametro={p} inicial={iniciales[p]} />
+                ))}
+              </div>
+              <label className="flex items-center gap-3 py-1">
+                <input
+                  type="checkbox"
+                  name="transparencia_ok"
+                  defaultChecked={datos.medicion.transparencia_ok ?? false}
+                  className="h-6 w-6 accent-marca"
+                />
+                Se ve bien el fondo (transparencia)
+              </label>
+            </>
+          ) : (
+            <button type="button" className="text-sm text-marca underline" onClick={() => setVerExtra(true)}>
+              + Más mediciones (cloro combinado, temperatura…)
+            </button>
+          )}
+          {datos.ia && (
             <button
               type="button"
               disabled={ia.ocupado !== null}
-              onClick={() => inputTira.current?.click()}
+              onClick={pedirDosis}
               className="boton-secundario w-full disabled:opacity-60"
             >
-              {ia.ocupado === "tira" ? "Leyendo la tira…" : "📷 Foto de la tira (la IA rellena)"}
+              {ia.ocupado === "dosis" ? "Calculando…" : "🧪 ¿Qué echo? (IA)"}
             </button>
-          </>
-        )}
-        <div className="grid grid-cols-2 gap-3">
-          {MEDICIONES_PRINCIPALES.map((p) => (
-            <CampoMedicion key={`${p}-${version}`} parametro={p} inicial={iniciales[p]} />
-          ))}
-        </div>
-        {verExtra ? (
-          <>
-            <div className="grid grid-cols-2 gap-3">
-              {MEDICIONES_EXTRA.map((p) => (
-                <CampoMedicion key={`${p}-${version}`} parametro={p} inicial={iniciales[p]} />
-              ))}
+          )}
+          {ia.mensaje && (
+            <p className={`rounded-lg px-3 py-2 text-sm ${ia.error ? "bg-red-50 text-red-700" : "bg-sky-50 text-sky-900"}`}>
+              {ia.mensaje}
+            </p>
+          )}
+          {dosis && (
+            <div className="space-y-2 rounded-lg bg-sky-50 p-3 text-sm text-sky-950">
+              {dosis.productos.length === 0 ? (
+                <p>✨ El agua está bien: no hace falta echar nada.</p>
+              ) : (
+                <>
+                  <p className="font-semibold">✨ La IA recomienda:</p>
+                  <ul className="space-y-1">
+                    {dosis.productos.map((d, i) => (
+                      <li key={i}>
+                        <span className="font-semibold">
+                          {d.cantidad.toLocaleString("es-ES", { maximumFractionDigits: 2 })} {d.unidad} de {d.producto}
+                        </span>{" "}
+                        · {d.motivo}
+                      </li>
+                    ))}
+                  </ul>
+                  <button type="button" className="boton w-full py-2 text-sm" onClick={() => anadirDosis(dosis.productos)}>
+                    Añadir a productos echados
+                  </button>
+                </>
+              )}
+              {dosis.aviso && <p className="text-xs">⚠️ {dosis.aviso}</p>}
+              <p className="text-xs text-sky-800">Es una ayuda: comprueba siempre la etiqueta del producto.</p>
             </div>
-            <label className="flex items-center gap-3 py-1">
-              <input
-                type="checkbox"
-                name="transparencia_ok"
-                defaultChecked={datos.medicion.transparencia_ok ?? false}
-                className="h-6 w-6 accent-marca"
-              />
-              Se ve bien el fondo (transparencia)
-            </label>
-          </>
-        ) : (
-          <button type="button" className="text-sm text-marca underline" onClick={() => setVerExtra(true)}>
-            + Más mediciones (cloro combinado, temperatura…)
-          </button>
-        )}
-        {datos.ia && (
-          <button
-            type="button"
-            disabled={ia.ocupado !== null}
-            onClick={pedirDosis}
-            className="boton-secundario w-full disabled:opacity-60"
-          >
-            {ia.ocupado === "dosis" ? "Calculando…" : "🧪 ¿Qué echo? (IA)"}
-          </button>
-        )}
-        {ia.mensaje && (
-          <p className={`rounded-lg px-3 py-2 text-sm ${ia.error ? "bg-red-50 text-red-700" : "bg-sky-50 text-sky-900"}`}>
-            {ia.mensaje}
-          </p>
-        )}
-        {dosis && (
-          <div className="space-y-2 rounded-lg bg-sky-50 p-3 text-sm text-sky-950">
-            {dosis.productos.length === 0 ? (
-              <p>✨ El agua está bien: no hace falta echar nada.</p>
-            ) : (
-              <>
-                <p className="font-semibold">✨ La IA recomienda:</p>
-                <ul className="space-y-1">
-                  {dosis.productos.map((d, i) => (
-                    <li key={i}>
-                      <span className="font-semibold">
-                        {d.cantidad.toLocaleString("es-ES", { maximumFractionDigits: 2 })} {d.unidad} de {d.producto}
-                      </span>{" "}
-                      · {d.motivo}
-                    </li>
-                  ))}
-                </ul>
-                <button type="button" className="boton w-full py-2 text-sm" onClick={() => anadirDosis(dosis.productos)}>
-                  Añadir a productos echados
-                </button>
-              </>
-            )}
-            {dosis.aviso && <p className="text-xs">⚠️ {dosis.aviso}</p>}
-            <p className="text-xs text-sky-800">Es una ayuda: comprueba siempre la etiqueta del producto.</p>
-          </div>
-        )}
-      </section>
+          )}
+        </section>
+      )}
 
       <section className="tarjeta space-y-3">
-        <h2 className="text-lg font-semibold">🧪 Dosis (productos echados)</h2>
+        <h2 className="text-lg font-semibold">
+          {datos.tipo === "jardin" ? "🧴 Productos usados" : "🧪 Dosis (productos echados)"}
+        </h2>
         <datalist id="productos-frecuentes">
-          {PRODUCTOS_FRECUENTES.map((p) => (
+          {sitio.productos.map((p) => (
             <option key={p} value={p} />
           ))}
         </datalist>
@@ -299,7 +307,7 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
               value={p.unidad}
               onChange={(e) => cambiarProducto(p.clave, "unidad", e.target.value)}
             >
-              {UNIDADES.map((u) => (
+              {sitio.unidades.map((u) => (
                 <option key={u}>{u}</option>
               ))}
             </select>
@@ -363,7 +371,7 @@ export function FormularioVisita({ datos }: { datos: DatosFormulario }) {
             name="notas"
             rows={3}
             defaultValue={datos.notas ?? ""}
-            placeholder="Todo bien / agua algo verde, he echado choque / no había nadie para abrir…"
+            placeholder={sitio.ejemploNota}
           />
         </div>
         {datos.emailCliente && (

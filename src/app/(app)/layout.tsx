@@ -5,12 +5,13 @@ import { EstadoSincronizacion } from "@/components/estado-sincronizacion";
 import { AvisoConfiguracion } from "@/components/aviso-configuracion";
 import { Navegacion } from "@/components/navegacion";
 import { supabaseConfigurado } from "@/lib/config";
-import { usuarioActual } from "@/lib/datos";
+import { serviciosEmpresa, usuarioActual } from "@/lib/datos";
 
 export default async function LayoutApp({ children }: LayoutProps<"/">) {
   await connection(); // siempre en el momento: depende del usuario
   if (!supabaseConfigurado) return <AvisoConfiguracion />;
-  const { perfil } = await usuarioActual();
+  const { supabase, perfil } = await usuarioActual();
+  const { servicios } = await serviciosEmpresa(supabase);
 
   return (
     <div className="flex flex-1 flex-col pb-20">
@@ -35,7 +36,7 @@ export default async function LayoutApp({ children }: LayoutProps<"/">) {
         </div>
       </header>
       <main className="mx-auto w-full max-w-xl flex-1 space-y-4 p-4">{children}</main>
-      <Navegacion />
+      <Navegacion servicios={servicios} />
     </div>
   );
 }

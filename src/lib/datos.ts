@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { crearClienteServidor } from "@/lib/supabase/server";
+import { leerServicios, tiposDeEmpresa } from "@/lib/servicios";
 
 export type Perfil = {
   id: string;
@@ -50,4 +51,14 @@ export type Companero = { id: string; nombre: string; rol: "admin" | "tecnico" }
 export async function equipo(supabase: Awaited<ReturnType<typeof usuarioActual>>["supabase"]) {
   const { data } = await supabase.from("perfiles").select("id, nombre, rol").order("nombre").returns<Companero[]>();
   return data ?? [];
+}
+
+/**
+ * Servicios activos de la empresa (piscinas, jardinería o los dos) y los
+ * tipos de sitio que puede dar de alta. Sin la migración 0013, solo piscinas.
+ */
+export async function serviciosEmpresa(supabase: Awaited<ReturnType<typeof usuarioActual>>["supabase"]) {
+  const { data, error } = await supabase.from("empresas").select("servicios").maybeSingle<{ servicios: unknown }>();
+  const servicios = leerServicios(error ? null : data?.servicios);
+  return { servicios, tipos: tiposDeEmpresa(servicios), migrada: !error };
 }
