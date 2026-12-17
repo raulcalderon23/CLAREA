@@ -22,7 +22,7 @@ export default function Privacidad() {
           relación contractual. Se guardan mientras la cuenta exista.
         </li>
         <li>
-          <strong>Datos que la empresa mete en la app</strong> (sus clientes, piscinas, visitas, mediciones, fotos):
+          <strong>Datos que la empresa mete en la app</strong> (sus clientes, piscinas, visitas, mediciones, fotos, y lo que sus clientes envían con el formulario de alta):
           Clarea los trata <em>por cuenta de la empresa</em>, como encargado del tratamiento (art. 28 RGPD), solo para
           prestar el servicio. La empresa es la responsable de esos datos ante sus clientes.
         </li>
