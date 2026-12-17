@@ -2,10 +2,11 @@
 
 import { useState } from "react";
 
-/** Botones para mandar el enlace de invitación (WhatsApp o copiar). */
-export function CompartirInvitacion({ enlace, codigo }: { enlace: string; codigo: string }) {
+/** Botones para mandar un enlace (WhatsApp o copiar). Por defecto, el de invitación al equipo. */
+export function CompartirInvitacion({ enlace, codigo, mensaje }: { enlace: string; codigo?: string; mensaje?: string }) {
   const [copiado, setCopiado] = useState(false);
-  const texto = `Te invito a Clarea para ver tus visitas. Abre este enlace y crea tu cuenta: ${enlace} (código ${codigo})`;
+  const texto =
+    mensaje ?? `Te invito a Clarea para ver tus visitas. Abre este enlace y crea tu cuenta: ${enlace} (código ${codigo})`;
 
   async function copiar() {
     try {
