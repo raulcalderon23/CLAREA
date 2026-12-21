@@ -24,7 +24,7 @@ export default async function LayoutJefe({ children }: LayoutProps<"/jefe">) {
           </div>
           <div className="flex items-center gap-3">
             <BotonSugerencia />
-            <Link href="/programa/hoy" className="rounded-lg bg-white/15 px-2 py-1 text-sm font-medium lg:hidden">
+            <Link href="/ruta" className="rounded-lg bg-white/15 px-2 py-1 text-sm font-medium lg:hidden">
               App técnico
             </Link>
             <form action="/auth/salir" method="post">

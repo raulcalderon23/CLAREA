@@ -1,3 +1,4 @@
+import { BarraSuperior } from "@/components/tecnico/barra-superior";
 import { RANGOS, textoRango, type Parametro } from "@/lib/calidad-agua";
 import { CalculadoraLsi } from "./calculadora-lsi";
 
@@ -48,6 +49,8 @@ const QUE_HACER: { parametro: Parametro; bajo?: string; alto?: string }[] = [
 export default function Guia() {
   return (
     <>
+      <BarraSuperior titulo="Guía del agua" atras={{ href: "/mas", texto: "Más" }} />
+      <main className="mx-auto w-full max-w-xl space-y-4 p-4">
       <h1 className="text-2xl font-bold">💧 Guía del agua</h1>
       <p className="text-sm text-slate-600">
         Valores del Real Decreto 742/2013 para piscinas de uso colectivo. Lo que se propone es orientativo: sigue
@@ -76,6 +79,7 @@ export default function Guia() {
           </li>
         ))}
       </ul>
+      </main>
     </>
   );
 }

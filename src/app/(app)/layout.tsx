@@ -1,41 +1,28 @@
-import Link from "next/link";
 import { connection } from "next/server";
-import { BotonSugerencia } from "@/components/boton-sugerencia";
-import { EstadoSincronizacion } from "@/components/estado-sincronizacion";
 import { AvisoConfiguracion } from "@/components/aviso-configuracion";
-import { Navegacion } from "@/components/navegacion";
+import { EstadoSincronizacion } from "@/components/estado-sincronizacion";
+import { PestanasTecnico } from "@/components/tecnico/pestanas";
 import { supabaseConfigurado } from "@/lib/config";
 import { usuarioActual } from "@/lib/datos";
 
-export default async function LayoutApp({ children }: LayoutProps<"/">) {
+/**
+ * App del técnico (móvil). Cada pantalla pone su propia cabecera azul
+ * (BarraSuperior); aquí van las pestañas de abajo y el aviso de sincronización.
+ */
+export default async function LayoutTecnico({ children }: LayoutProps<"/">) {
   await connection(); // siempre en el momento: depende del usuario
   if (!supabaseConfigurado) return <AvisoConfiguracion />;
-  const { perfil } = await usuarioActual();
+  await usuarioActual();
 
   return (
-    <div className="flex flex-1 flex-col pb-20">
-      <header className="sticky top-0 print:hidden z-10 bg-marca pt-[env(safe-area-inset-top)] text-white">
-        <div className="mx-auto flex max-w-xl items-center justify-between px-4 py-3">
-          <div>
-            <p className="text-lg font-bold leading-tight">Clarea</p>
-            <p className="text-xs opacity-80">{perfil.empresas?.nombre}</p>
-          </div>
+    <div className="flex min-h-dvh flex-1 flex-col bg-fondo-app pb-[calc(4rem+env(safe-area-inset-bottom))]">
+      {children}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(4.25rem+env(safe-area-inset-bottom))] z-20 flex justify-center">
+        <div className="pointer-events-auto">
           <EstadoSincronizacion />
-          <div className="flex items-center gap-3">
-            <BotonSugerencia />
-            {perfil.rol === "admin" && (
-              <Link href="/jefe" className="rounded-lg bg-white/15 px-2 py-1 text-sm font-medium">
-                App de gestión
-              </Link>
-            )}
-            <form action="/auth/salir" method="post">
-              <button className="text-sm opacity-90">Salir</button>
-            </form>
-          </div>
         </div>
-      </header>
-      <main className="mx-auto w-full max-w-xl flex-1 space-y-4 p-4">{children}</main>
-      <Navegacion />
+      </div>
+      <PestanasTecnico />
     </div>
   );
 }

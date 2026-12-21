@@ -11,7 +11,7 @@ export async function quitarPlan(form: FormData) {
   const planId = String(form.get("plan_id"));
   const { error } = await supabase.rpc("quitar_plan", { plan: planId });
   if (error) throw new Error("No se pudo quitar: " + error.message);
-  revalidatePath("/programa", "layout");
+  revalidatePath("/ruta", "layout");
   revalidatePath("/jefe", "layout");
   revalidatePath(`/clientes/${form.get("cliente_id")}`, "layout");
 }

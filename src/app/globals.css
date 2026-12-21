@@ -3,8 +3,9 @@
 :root {
   --background: #f4f8fa;
   --foreground: #0f2530;
-  --marca: #0e7490;
-  --marca-oscuro: #155e75;
+  --marca: #1769d6;
+  --marca-oscuro: #0f52ad;
+  --fondo-app: #eef2f6;
 }
 
 @theme inline {
@@ -12,6 +13,7 @@
   --color-foreground: var(--foreground);
   --color-marca: var(--marca);
   --color-marca-oscuro: var(--marca-oscuro);
+  --color-fondo-app: var(--fondo-app);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }
@@ -39,5 +41,25 @@ body {
   }
   .boton-secundario {
     @apply inline-flex items-center justify-center rounded-xl bg-white px-4 py-3 text-base font-semibold text-marca ring-1 ring-marca/40;
+  }
+
+  /* Listas agrupadas de la app del técnico (filas con separador, estilo app nativa) */
+  .grupo {
+    @apply overflow-hidden bg-white ring-1 ring-slate-200 sm:rounded-xl;
+  }
+  .grupo > * + * {
+    @apply border-t border-slate-100;
+  }
+  .fila {
+    @apply flex min-h-14 items-center gap-3 px-4 py-3;
+  }
+  .titulo-seccion {
+    @apply px-4 pb-1.5 pt-5 text-xs font-semibold uppercase tracking-wide text-slate-500;
+  }
+  .chip {
+    @apply min-h-11 min-w-14 rounded-lg bg-slate-100 px-3 text-base font-semibold text-slate-800 active:bg-slate-200;
+  }
+  .chip-activo {
+    @apply bg-marca text-white active:bg-marca-oscuro;
   }
 }

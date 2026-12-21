@@ -40,7 +40,7 @@ export function hoyEnEspana() {
 /** Para la app del jefe: si no es jefe, a su programa. */
 export async function jefeActual() {
   const datos = await usuarioActual();
-  if (datos.perfil.rol !== "admin") redirect("/programa/hoy");
+  if (datos.perfil.rol !== "admin") redirect("/ruta");
   return datos;
 }
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BotonImprimir } from "@/components/boton-imprimir";
-import { Migas } from "@/components/migas";
+import { BarraSuperior } from "@/components/tecnico/barra-superior";
 import { evaluar, RANGOS, textoRango, type Parametro } from "@/lib/calidad-agua";
 import { hoyEnEspana, usuarioActual } from "@/lib/datos";
 import { formatear, sumarDias } from "@/lib/fechas";
@@ -65,16 +65,12 @@ export default async function Registro({ params, searchParams }: PageProps<"/cli
 
   return (
     <>
-      <div className="print:hidden">
-        <Migas
-          items={[
-            { texto: "Programa", href: "/programa/hoy" },
-            { texto: cli?.nombre ?? "Cliente", href: `/clientes/${id}` },
-            { texto: piscina.nombre, href: `/clientes/${id}/piscinas/${piscinaId}` },
-            { texto: "Registro" },
-          ]}
-        />
-      </div>
+      <BarraSuperior
+        titulo="Registro sanitario"
+        subtitulo={piscina.nombre}
+        atras={{ href: `/clientes/${id}/piscinas/${piscinaId}`, texto: "Piscina" }}
+      />
+      <main className="mx-auto w-full max-w-xl space-y-4 p-4 print:max-w-none">
 
       <div className="flex items-center justify-between gap-2 print:hidden">
         <Link href={`?mes=${mesVecino(mes, -1)}`} className="boton-secundario px-3 py-2" aria-label="Mes anterior">
@@ -156,6 +152,7 @@ export default async function Registro({ params, searchParams }: PageProps<"/cli
       </article>
 
       <BotonImprimir />
+      </main>
     </>
   );
 }

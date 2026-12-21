@@ -155,6 +155,6 @@ export async function repartirAutomatico(form: FormData) {
   }
 
   revalidatePath("/jefe", "layout");
-  revalidatePath("/programa", "layout");
+  revalidatePath("/ruta", "layout");
   redirect(`/jefe/asignar?desde=${lunes}&repartidas=${sueltas}&fijas=${fijas}&sinsitio=${sinSitio}`);
 }

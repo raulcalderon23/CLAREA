@@ -64,7 +64,7 @@ export function MenuLateralJefe() {
         </Link>
       ))}
       <hr className="my-3 border-slate-200" />
-      <Link href="/programa/hoy" className="flex items-center gap-3 rounded-xl px-4 py-2 text-sm text-slate-600 hover:bg-slate-200">
+      <Link href="/ruta" className="flex items-center gap-3 rounded-xl px-4 py-2 text-sm text-slate-600 hover:bg-slate-200">
         <span aria-hidden>📱</span> App del técnico
       </Link>
     </nav>

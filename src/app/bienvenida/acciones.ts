@@ -28,5 +28,5 @@ export async function unirseEquipo(_: { error?: string } | undefined, form: Form
   if (error?.message.includes("no válido")) return { error: "Ese código no vale o ha caducado. Pide otro a tu empresa." };
   if (error) return { error: error.message };
   (await cookies()).delete(COOKIE_INVITACION);
-  redirect("/programa/hoy");
+  redirect("/ruta");
 }

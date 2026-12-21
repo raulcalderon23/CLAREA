@@ -96,6 +96,6 @@ export async function reenviarInforme(id: string): Promise<Resultado> {
 }
 
 function revalidarTodo(id: string) {
-  revalidatePath("/programa", "layout");
+  revalidatePath("/ruta", "layout");
   revalidatePath(`/visitas/${id}`);
 }
