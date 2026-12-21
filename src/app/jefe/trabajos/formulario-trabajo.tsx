@@ -180,7 +180,7 @@ export function FormularioTrabajo({
       </section>
 
       {estado?.error && <p className="text-sm text-red-600">{estado.error}</p>}
-      <button className="boton w-full bg-slate-900" disabled={enviando}>
+      <button className="boton w-full" disabled={enviando}>
         {enviando ? "Guardando…" : textoBoton}
       </button>
     </form>

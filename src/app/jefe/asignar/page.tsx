@@ -113,7 +113,7 @@ export default async function Asignar({ searchParams }: PageProps<"/jefe/asignar
                 ))}
               </select>
             </div>
-            <button className="boton w-full bg-slate-900">Programar</button>
+            <button className="boton w-full">Programar</button>
           </form>
         )}
       </details>

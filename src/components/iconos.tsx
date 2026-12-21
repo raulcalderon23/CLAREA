@@ -75,3 +75,43 @@ export const IconoMapa = ({ className }: P) => (
     <circle cx="12" cy="9.5" r="2.5" />
   </svg>
 );
+export const IconoInicio = ({ className }: P) => (
+  <svg {...base(className)}>
+    <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />
+  </svg>
+);
+export const IconoCaja = ({ className }: P) => (
+  <svg {...base(className)}>
+    <path d="M3.5 7.5L12 3l8.5 4.5v9L12 21l-8.5-4.5z" />
+    <path d="M3.5 7.5L12 12l8.5-4.5M12 12v9" />
+  </svg>
+);
+export const IconoAviso = ({ className }: P) => (
+  <svg {...base(className)}>
+    <path d="M12 3.5l9.5 16.5h-19z" />
+    <path d="M12 10v4.5M12 17.5v.01" />
+  </svg>
+);
+export const IconoInforme = ({ className }: P) => (
+  <svg {...base(className)}>
+    <path d="M6 3h9l4 4v14H6z" />
+    <path d="M9 12h6M9 16h6M9 8h3" />
+  </svg>
+);
+export const IconoEquipo = ({ className }: P) => (
+  <svg {...base(className)}>
+    <circle cx="12" cy="8" r="3.5" />
+    <path d="M5 20a7 7 0 0 1 14 0" />
+  </svg>
+);
+export const IconoMovil = ({ className }: P) => (
+  <svg {...base(className)}>
+    <rect x="7" y="3" width="10" height="18" rx="2" />
+    <path d="M11 18h2" />
+  </svg>
+);
+export const IconoMenu = ({ className }: P) => (
+  <svg {...base(className)}>
+    <path d="M4 7h16M4 12h16M4 17h16" />
+  </svg>
+);

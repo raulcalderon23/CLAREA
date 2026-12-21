@@ -62,7 +62,7 @@ export async function tarjetasAtencion(supabase: SupabaseClient, hoy: string): P
     { id: "incidencias", n: incidencias - urgentes, icono: "⚠️", texto: "incidencias abiertas", href: "/jefe/incidencias" },
     { id: "sin-tecnico", n: sinTecnico, icono: "👷", texto: "visitas de hoy sin técnico", href: `/jefe/asignar?desde=${hoy}`, urgente: true },
     { id: "no-hechas", n: noHechasAyer, icono: "⏭️", texto: "visitas no hechas ayer", href: `/jefe?fecha=${ayer}` },
-    { id: "programar", n: aceptados, icono: "📅", texto: "trabajos aceptados sin programar", href: "/jefe/trabajos?ver=aceptados" },
+    { id: "programar", n: aceptados, icono: "📅", texto: "trabajos aceptados sin programar", href: "/jefe/trabajos?ver=sin-programar" },
     { id: "presupuestos", n: presupuestos, icono: "💶", texto: "presupuestos sin respuesta (+7 días)", href: "/jefe/trabajos" },
     { id: "material", n: material, icono: "📦", texto: "pedidos de material", href: "/jefe/material" },
   ].map((t) => ({ ...t, cifra: String(t.n) }));
