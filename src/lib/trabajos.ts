@@ -16,11 +16,15 @@ export const ESTADOS_TRABAJO = {
 export type EstadoTrabajo = keyof typeof ESTADOS_TRABAJO;
 export const esEstadoTrabajo = (e: unknown): e is EstadoTrabajo => typeof e === "string" && e in ESTADOS_TRABAJO;
 
-/** Pestañas de la lista, en el orden del recorrido. */
+/**
+ * Pestañas de "Órdenes de trabajo", como en Skimmer. "Sin programar" y
+ * "Programados" son trabajos aceptados, separados según tengan visita pendiente.
+ */
 export const PESTANAS_TRABAJOS = [
+  { id: "sin-programar", texto: "Sin programar", estados: ["aceptado"] },
+  { id: "programados", texto: "Programados", estados: ["aceptado"] },
+  { id: "terminados", texto: "Terminados", estados: ["hecho"] },
   { id: "presupuestos", texto: "Presupuestos", estados: ["borrador", "enviado"] },
-  { id: "aceptados", texto: "Por hacer", estados: ["aceptado"] },
-  { id: "hechos", texto: "Hechos", estados: ["hecho"] },
   { id: "rechazados", texto: "Rechazados", estados: ["rechazado"] },
 ] as const satisfies readonly { id: string; texto: string; estados: readonly EstadoTrabajo[] }[];
 

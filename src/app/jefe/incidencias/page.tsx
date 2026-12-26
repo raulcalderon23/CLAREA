@@ -16,7 +16,6 @@ export default async function Incidencias({ searchParams }: PageProps<"/jefe/inc
 
   return (
     <>
-      <h1 className="text-2xl font-bold">⚠️ Incidencias</h1>
       <p className="text-sm text-slate-600">
         Lo que avisan los técnicos desde la visita: averías, falta de material, clientes que no abren…
       </p>
@@ -32,7 +31,7 @@ export default async function Incidencias({ searchParams }: PageProps<"/jefe/inc
             role="tab"
             aria-selected={p.activa}
             className={`flex-1 rounded-xl py-2 text-center font-medium ${
-              p.activa ? "bg-slate-900 text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"
+              p.activa ? "bg-marca text-white" : "bg-white text-slate-700 ring-1 ring-slate-200"
             }`}
           >
             {p.texto}

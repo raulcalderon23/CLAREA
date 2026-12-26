@@ -183,7 +183,7 @@ export default async function FichaCliente({ params }: PageProps<"/jefe/clientes
               ))}
             </select>
           </div>
-          <button className="boton w-full bg-slate-900">Programar</button>
+          <button className="boton w-full">Programar</button>
         </form>
       )}
     </>

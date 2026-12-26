@@ -76,7 +76,6 @@ export default async function RegistroGlobal({ searchParams }: PageProps<"/jefe/
   return (
     <>
       <div className="space-y-3 print:hidden">
-        <h1 className="text-2xl font-bold">Registro sanitario</h1>
         <div className="flex items-center justify-between gap-2">
           <Link href={enlace({ mes: mesVecino(mes, -1) })} className="boton-secundario px-3 py-2" aria-label="Mes anterior">
             ‹
@@ -89,13 +88,13 @@ export default async function RegistroGlobal({ searchParams }: PageProps<"/jefe/
         <div className="flex gap-2 text-sm">
           <Link
             href={`?mes=${mes}`}
-            className={`rounded-full px-3 py-1 ${soloColectivas ? "bg-slate-900 text-white" : "bg-slate-100"}`}
+            className={`rounded-full px-3 py-1 ${soloColectivas ? "bg-marca text-white" : "bg-slate-100"}`}
           >
             Uso colectivo
           </Link>
           <Link
             href={`?mes=${mes}&ver=todas`}
-            className={`rounded-full px-3 py-1 ${!soloColectivas ? "bg-slate-900 text-white" : "bg-slate-100"}`}
+            className={`rounded-full px-3 py-1 ${!soloColectivas ? "bg-marca text-white" : "bg-slate-100"}`}
           >
             Todas las piscinas
           </Link>

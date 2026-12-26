@@ -6,7 +6,7 @@ import { useFormStatus } from "react-dom";
 export function BotonRepartir({ texto }: { texto: string }) {
   const { pending } = useFormStatus();
   return (
-    <button className="boton w-full bg-slate-900" disabled={pending}>
+    <button className="boton w-full" disabled={pending}>
       {pending ? "Repartiendo… (buscando direcciones)" : texto}
     </button>
   );

@@ -42,7 +42,7 @@ export async function moverVisita(form: FormData) {
   const fallo = resultados.find((r) => r.error);
   if (fallo) throw new Error("No se pudo cambiar el orden: " + fallo.error?.message);
 
-  revalidatePath("/programa", "layout");
+  revalidatePath("/ruta", "layout");
 }
 
 type VisitaRuta = {
@@ -108,7 +108,7 @@ export async function ordenarRuta(
   const fallo = resultados.find((r) => r.error);
   if (fallo) return { ok: false, mensaje: "No se pudo guardar el orden: " + fallo.error?.message };
 
-  revalidatePath("/programa", "layout");
+  revalidatePath("/ruta", "layout");
   revalidatePath("/jefe", "layout");
   if (pendientes.length === 0) return { ok: true, mensaje: "No hay visitas pendientes sin hora que ordenar." };
   const partes = [`Ruta ordenada: ${ordenadas.length} ${ordenadas.length === 1 ? "parada" : "paradas"}.`];

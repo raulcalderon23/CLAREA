@@ -5,7 +5,13 @@ import { useState } from "react";
 import { enviarSugerencia } from "@/app/acciones/sugerencias";
 
 /** Icono en la cabecera para mandar una idea o un fallo, desde cualquier pantalla. */
-export function BotonSugerencia() {
+export function BotonSugerencia({
+  className = "rounded-lg bg-white/15 px-2 py-1 text-sm",
+  children = "💬",
+}: {
+  className?: string;
+  children?: React.ReactNode;
+} = {}) {
   const ruta = usePathname();
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState("");
@@ -33,9 +39,9 @@ export function BotonSugerencia() {
           setAbierto(true);
           setEstado("");
         }}
-        className="rounded-lg bg-white/15 px-2 py-1 text-sm"
+        className={className}
       >
-        💬
+        {children}
       </button>
       {abierto && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 text-slate-900 sm:items-center" onClick={() => setAbierto(false)}>

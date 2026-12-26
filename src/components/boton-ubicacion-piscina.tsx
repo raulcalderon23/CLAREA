@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { guardarUbicacionPiscina } from "@/app/(app)/programa/acciones";
+import { guardarUbicacionPiscina } from "@/app/(app)/ruta/acciones";
 
 /** Guarda la ubicación de la piscina con el GPS, estando en ella. */
 export function BotonUbicacionPiscina({ piscinaId }: { piscinaId: string }) {

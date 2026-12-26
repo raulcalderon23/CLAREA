@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { ordenarRuta } from "@/app/(app)/programa/acciones";
+import { ordenarRuta } from "@/app/(app)/ruta/acciones";
 import type { Punto } from "@/lib/geo";
 
 /** Dónde está el móvil ahora (si lo permite); si no, null. */

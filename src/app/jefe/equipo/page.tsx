@@ -36,7 +36,6 @@ export default async function Equipo() {
 
   return (
     <>
-      <h1 className="text-2xl font-bold">Equipo</h1>
       <ul className="space-y-2">
         {personas.map((p) => {
           const suyas = (semana ?? []).filter((v) => v.tecnico_id === p.id);
@@ -100,7 +99,7 @@ export default async function Equipo() {
         </p>
         <form action={invitar} className="flex gap-2">
           <input className="campo flex-1" name="para" placeholder="Nombre (opcional)" aria-label="Nombre del técnico" />
-          <button className="boton bg-slate-900">Crear enlace</button>
+          <button className="boton">Crear enlace</button>
         </form>
       </section>
 

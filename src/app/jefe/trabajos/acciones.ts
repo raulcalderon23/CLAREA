@@ -135,7 +135,7 @@ export async function programarTrabajo(id: string, _: Resultado, form: FormData)
   }
   refrescar(id);
   revalidatePath("/jefe", "layout");
-  revalidatePath("/programa", "layout");
+  revalidatePath("/ruta", "layout");
   return { error: undefined };
 }
 

@@ -13,7 +13,7 @@ const textoO = (f: FormData, k: string) => {
 
 function refrescar() {
   revalidatePath("/jefe", "layout");
-  revalidatePath("/programa", "layout");
+  revalidatePath("/ruta", "layout");
 }
 
 /** Nueva invitación para un técnico (devuelve el código). */

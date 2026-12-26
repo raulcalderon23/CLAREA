@@ -50,7 +50,6 @@ export default async function Material({ searchParams }: PageProps<"/jefe/materi
 
   return (
     <>
-      <h1 className="text-2xl font-bold">📦 Material</h1>
 
       <section className="space-y-2">
         <h2 className="text-lg font-semibold">Lo que piden los técnicos</h2>
@@ -89,7 +88,7 @@ export default async function Material({ searchParams }: PageProps<"/jefe/materi
               <Link
                 key={p.id || "todos"}
                 href={enlace({ tecnico: p.id || null })}
-                className={`rounded-full px-3 py-1 ${(tecnicoId ?? "") === p.id ? "bg-slate-900 text-white" : "bg-white ring-1 ring-slate-200"}`}
+                className={`rounded-full px-3 py-1 ${(tecnicoId ?? "") === p.id ? "bg-marca text-white" : "bg-white ring-1 ring-slate-200"}`}
               >
                 {p.nombre}
               </Link>

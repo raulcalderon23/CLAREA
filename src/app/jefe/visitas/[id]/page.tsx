@@ -144,7 +144,7 @@ export default async function VisitaJefe({ params }: PageProps<"/jefe/visitas/[i
               <input className="campo" id="hora" name="hora" type="time" step={900} defaultValue={horaCorta(visita.hora) ?? ""} />
             </div>
           </div>
-          <button className="boton w-full bg-slate-900">Guardar</button>
+          <button className="boton w-full">Guardar</button>
         </form>
       )}
 

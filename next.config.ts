@@ -16,8 +16,10 @@ const nextConfig: NextConfig = {
   async redirects() {
     // Direcciones antiguas (por si alguien instaló la app antes del cambio).
     return [
-      { source: "/hoy", destination: "/programa/hoy", permanent: false },
-      { source: "/semana", destination: "/programa/semana", permanent: false },
+      { source: "/hoy", destination: "/ruta", permanent: false },
+      { source: "/semana", destination: "/ruta", permanent: false },
+      { source: "/programa", destination: "/ruta", permanent: false },
+      { source: "/programa/:resto*", destination: "/ruta", permanent: false },
     ];
   },
   async headers() {

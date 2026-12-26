@@ -27,3 +27,13 @@ export const ESTADOS: Record<EstadoVisita, { texto: string; clase: string }> = {
   hecha: { texto: "Hecha", clase: "bg-emerald-100 text-emerald-800" },
   no_realizada: { texto: "No realizada", clase: "bg-red-100 text-red-800" },
 };
+
+/** Dirección de una visita: la de la piscina o, si no tiene, la del cliente. */
+export function direccionVisita(v: Pick<VisitaLista, "piscinas">) {
+  const c = v.piscinas?.clientes;
+  return v.piscinas?.direccion || [c?.direccion, c?.municipio].filter(Boolean).join(", ");
+}
+
+/** Enlace para que el móvil abra la navegación (Google Maps o la app que tenga). */
+export const enlaceComoLlegar = (direccion: string) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(direccion)}`;

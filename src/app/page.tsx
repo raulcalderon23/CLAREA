@@ -8,10 +8,10 @@ import { Presentacion } from "./_presentacion/presentacion";
 /** Sin sesión: presentación de Clarea. Con sesión: cada uno a su app. */
 export default async function Inicio() {
   await connection();
-  if (!supabaseConfigurado) redirect("/programa/hoy");
+  if (!supabaseConfigurado) redirect("/ruta");
   const supabase = await crearClienteServidor();
   const { data } = await supabase.auth.getClaims();
   if (!data?.claims) return <Presentacion />;
   const { perfil } = await usuarioActual();
-  redirect(perfil.rol === "admin" ? "/jefe" : "/programa/hoy");
+  redirect(perfil.rol === "admin" ? "/jefe" : "/ruta");
 }

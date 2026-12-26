@@ -65,7 +65,7 @@ export function Importador() {
     return (
       <div className="tarjeta space-y-3 text-center">
         <p className="text-lg font-semibold">✅ {hecho} clientes guardados</p>
-        <Link href="/jefe/clientes" className="boton w-full bg-slate-900">
+        <Link href="/jefe/clientes" className="boton w-full">
           Ver clientes
         </Link>
         <button type="button" className="text-sm underline" onClick={() => setHecho(null)}>
@@ -116,7 +116,7 @@ export function Importador() {
           ))}
         </ul>
         {error && <p className="text-sm text-red-600">{error}</p>}
-        <button type="button" onClick={guardar} disabled={ocupado !== null || n === 0} className="boton w-full bg-slate-900 disabled:opacity-60">
+        <button type="button" onClick={guardar} disabled={ocupado !== null || n === 0} className="boton w-full disabled:opacity-60">
           {ocupado === "guardar" ? "Guardando…" : `Guardar ${n} clientes`}
         </button>
         <button type="button" onClick={() => setClientes(null)} className="w-full text-sm underline">
@@ -135,7 +135,7 @@ export function Importador() {
         placeholder={"Pega aquí tu lista. Por ejemplo:\n\nComunidad Los Pinos – C/ Mayor 12, Dénia – 600 111 222 – piscina 12x6 sal\nHotel Mar Azul, Jávea, 2 piscinas (grande y niños), cloro\nJuan Pérez chalet Calpe 655 333 444"}
       />
       {error && <p className="text-sm text-red-600">{error}</p>}
-      <button type="button" onClick={leer} disabled={ocupado !== null || !texto.trim()} className="boton w-full bg-slate-900 disabled:opacity-60">
+      <button type="button" onClick={leer} disabled={ocupado !== null || !texto.trim()} className="boton w-full disabled:opacity-60">
         {ocupado === "leer" ? "La IA está leyendo… (puede tardar un poco)" : "✨ Leer con IA"}
       </button>
     </div>
