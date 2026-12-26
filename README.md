@@ -52,10 +52,20 @@ jardinería, IA.
 2. En Vercel → Settings → Environment Variables añade `ANTHROPIC_API_KEY` con esa clave y vuelve a desplegar.
 3. Activa: foto de la tira → mediciones y "¿Qué echo?" (técnico), y alta rápida de clientes (jefe).
 
-### 5. Migraciones de funciones retiradas
-Las migraciones `0009_conector_ia.sql` y `0010_crm.sql` siguen en la carpeta para no romper el historial,
-pero el conector de IA y el CRM ya no están en la app. Si ya las aplicaste, sus tablas se quedan en
-Supabase sin uso (las solicitudes de la web siguen guardándose en `solicitudes_piloto`). No hace falta pegarlas.
+### 5. Conector para asistentes de IA (opcional, gratis)
+Permite gestionar Clarea hablando con Claude, ChatGPT u otro asistente compatible con MCP.
+1. Pega `supabase/migrations/0017_conector_ia_permisos.sql` en Supabase → SQL Editor (incluye la 0009).
+2. En Supabase → Project Settings → API Keys → **Secret keys**, copia la clave secreta (`sb_secret_…`).
+3. En Vercel → Settings → Environment Variables añade `SUPABASE_SECRET_KEY` con ese valor y vuelve a desplegar.
+   No la pongas nunca en el código ni la mandes a nadie.
+4. En la web de la oficina: Ajustes → **Asistente de IA** → Crear, y pega la dirección en tu asistente.
+
+Dirección: `https://<tu-web>/api/mcp/<clave>` (o `https://<tu-web>/api/mcp` con `Authorization: Bearer <clave>`).
+Herramientas: ver_agenda, ver_visita, buscar_clientes, ver_equipo, asignar_visita, programar_visita,
+crear_cliente, resumen_registro_sanitario. No puede borrar nada.
+
+La migración `0010_crm.sql` es de una función retirada; sigue en la carpeta para no romper el historial y no
+hace falta pegarla.
 
 ### 6. Incidencias y checklist por piscina
 1. Pega `supabase/migrations/0011_incidencias_y_checklist.sql` en Supabase → SQL Editor.

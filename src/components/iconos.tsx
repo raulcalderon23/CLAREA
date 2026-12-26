@@ -104,6 +104,12 @@ export const IconoEquipo = ({ className }: P) => (
     <path d="M5 20a7 7 0 0 1 14 0" />
   </svg>
 );
+export const IconoAsistente = ({ className }: P) => (
+  <svg {...base(className)}>
+    <path d="M4 5h16v11h-8l-4.5 4v-4H4z" />
+    <path d="M12 7.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z" />
+  </svg>
+);
 export const IconoMovil = ({ className }: P) => (
   <svg {...base(className)}>
     <rect x="7" y="3" width="10" height="18" rx="2" />

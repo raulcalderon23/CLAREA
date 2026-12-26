@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import {
+  IconoAsistente,
   IconoAviso,
   IconoCaja,
   IconoClientes,
@@ -36,7 +37,10 @@ const SECCIONES = [
   },
   {
     titulo: "Ajustes",
-    enlaces: [{ href: "/jefe/equipo", texto: "Equipo", Icono: IconoEquipo }],
+    enlaces: [
+      { href: "/jefe/equipo", texto: "Equipo", Icono: IconoEquipo },
+      { href: "/jefe/conector", texto: "Asistente de IA", Icono: IconoAsistente },
+    ],
   },
 ];
 
